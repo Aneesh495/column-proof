@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <title>Column Proof</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="shell masthead">
+    <a class="identity" href="./" aria-label="Column Proof home">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Column Proof</span>
+    </a>
+    <button type="button" class="button secondary" id="rules-button">How to play</button>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Four in a row.</h1>
+        <p>Play the engine. Explore the moves behind the result.</p>
+      </div>
+      <button class="button primary" id="new-button" type="button">New game <span aria-hidden="true">＋</span></button>
+    </div>
+
+    <div class="layout">
+      <section class="board-panel" aria-label="Game board">
+        <div class="players">
+          <div class="player"><i class="stone first"></i><div><strong>Ruby</strong><small id="ruby-role">You · First</small></div></div>
+          <div id="turn" class="turn" role="status">Ruby to play</div>
+          <div class="player away"><i class="stone second"></i><div><strong>Amber</strong><small id="amber-role">Engine · Second</small></div></div>
+        </div>
+
+        <div id="board" class="board" role="group" aria-label="Drop a piece">
+          <p class="load">Loading board…</p>
+        </div>
+        <div class="transport" aria-label="Replay controls">
+          <div id="move-count" class="mono">Move 0 / 42</div>
+          <div class="stepper">
+            <button type="button" id="start" title="First position" aria-label="First position">|‹</button>
+            <button type="button" id="previous" title="Previous move" aria-label="Previous move">‹</button>
+            <button type="button" id="next" title="Next move" aria-label="Next move">›</button>
+            <button type="button" id="end" title="End of branch" aria-label="End of branch">›|</button>
+          </div>
+          <button type="button" class="plain" id="resume">Play here</button>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card" aria-labelledby="settings-title">
+          <h2 id="settings-title">Match settings</h2>
+          <div class="setting"><span id="side-label">Your side</span><div class="segments" role="group" aria-labelledby="side-label">
+            <button id="ruby" type="button"><i class="stone first"></i>Ruby</button>
+            <button id="amber" type="button"><i class="stone second"></i>Amber</button>
+          </div></div>
+          <label class="setting" for="level">Engine strength
+            <select id="level">
+              <option value="casual">Casual</option>
+              <option value="club" selected>Club</option>
+              <option value="solver">Solver</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="card analysis" aria-labelledby="analysis-title">
+          <div class="card-title"><h2 id="analysis-title">Position analysis</h2><span id="analysis-status" class="status">Ready</span></div>
+          <p id="analysis-text" aria-live="polite">Check the position for a win, draw, or loss under optimal play.</p>
+          <div id="alternatives" hidden></div>
+          <div class="analysis-actions">
+            <button class="button primary" type="button" id="analyze">Analyze position</button>
+            <button class="button secondary" type="button" id="proof-button">Open proof</button>
+          </div>
+        </section>
+
+        <section class="card history" aria-labelledby="history-title">
+          <div class="card-title"><h2 id="history-title">Move history</h2><span id="variants" class="mono"></span></div>
+          <div id="trail" class="trail" aria-label="Jump to move"></div>
+          <div id="branches" class="trail branches" aria-label="Variations" hidden></div>
+          <div class="files">
+            <button class="plain" type="button" id="import-button">Import</button>
+            <button class="plain" type="button" id="export">Export</button>
+            <button class="plain" type="button" id="copy">Copy moves</button>
+          </div>
+          <p id="notice" class="notice" aria-live="polite"></p>
+        </section>
+      </aside>
+    </div>
+    <footer><span>Standard board · 7 × 6</span><span>Analysis runs on this device</span></footer>
+  </main>
+
+  <dialog id="rules-dialog">
+    <div class="window">
+      <form method="dialog"><button aria-label="Close" class="close">×</button></form>
+      <h2>How to play</h2>
+      <p>Drop a piece into a column. The first player to connect four pieces in any direction wins. A full board without a winner is a draw. Ruby plays first.</p>
+      <p>Use the number keys 1–7, or focus a column and use the arrow keys and Enter. Ignore turns you don’t want to play by using replay mode.</p>
+      <p>Analysis reports the side to move. A bounded result shows what the engine could prove within this device’s search budget.</p>
+    </div>
+  </dialog>
+  <dialog id="import-dialog">
+    <form class="window" id="import-form">
+      <button type="button" aria-label="Close" class="close" id="import-close">×</button>
+      <h2>Import a position</h2>
+      <label for="import-text">Column digits or a Column Proof game file</label>
+      <textarea id="import-text" maxlength="65536" rows="5" placeholder="Example: 443355"></textarea>
+      <label for="import-file">Or choose a local file</label>
+      <input id="import-file" type="file" accept=".json,.txt">
+      <p class="notice" id="import-error" role="alert"></p>
+      <button class="button primary">Load position</button>
+    </form>
+  </dialog>
+  <dialog id="proof-dialog">
+    <div class="window proof-window">
+      <form method="dialog"><button aria-label="Close" class="close">×</button></form>
+      <h2>Step through a proof</h2>
+      <p id="proof-summary"></p>
+      <div id="proof-grid" role="img" class="proof-grid"></div>
+      <p id="proof-position" class="mono"></p>
+      <div id="proof-choices"></div>
+      <button type="button" class="button secondary" id="proof-back">Previous claim</button>
+    </div>
+  </dialog>
+</body>
+</html>
