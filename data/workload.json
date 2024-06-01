@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "seed": 238191641,
+  "walk_limit": 140000,
+  "groups": [
+    {"id": "early-win", "plies": [6, 14], "selection": "win-in-one", "limit": 2560},
+    {"id": "early-adversarial", "plies": [7, 14], "selection": "loss-in-two", "limit": 2560},
+    {"id": "middle-tactical", "plies": [15, 29], "selection": "decided-in-two", "limit": 2560},
+    {"id": "late-unfiltered", "plies": [30, 41], "selection": "all", "limit": 2560}
+  ],
+  "mirror_step": 40,
+  "process_seconds": 300,
+  "query_milliseconds": 3000,
+  "cache_bits": 20
+}

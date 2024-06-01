@@ -21,6 +21,7 @@ struct Options {
     Bits nodes = std::numeric_limits<Bits>::max();
     Bits milliseconds = 30000;
     bool batch = false;
+    bool valueOnly = false;
 };
 
 static void interrupt(int) { cancelled = 1; }
@@ -65,6 +66,8 @@ static Options parse(int argc, char** argv) {
             auto cache = number(value());
             if (cache < 12 || cache > 27) throw std::invalid_argument("cache exponent must be 12..27");
             options.cache = static_cast<unsigned>(cache);
+        } else if (arg == "--value-only" && options.batch) {
+            options.valueOnly = true;
         } else if (arg == "--nodes") {
             options.nodes = number(value());
         } else if (arg == "--ms") {
@@ -96,7 +99,7 @@ static void query(Search& search, const Options& options, const std::string& mov
     const auto start = Clock::now();
     auto deadline = start + std::chrono::milliseconds(options.milliseconds);
     search.reset(options.nodes, stopped, &deadline);
-    bool alternatives = options.command != "solve";
+    bool alternatives = options.command != "solve" && !options.valueOnly;
     Analysis result = analyze(search, board, alternatives);
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
     const int score = result.root.lower;
