@@ -1,5 +1,6 @@
 """Build and validate threshold proof certificates with scalar witness replay."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
@@ -123,7 +124,7 @@ def fail(message):
     raise ValueError(message)
 
 
-def check(document, native=False, cache=25, milliseconds=300_000):
+def check(document, native=False, cache=25, milliseconds=300_000, workers=1):
     if type(document) is not dict or document.get('schema') != 1:
         fail('unsupported certificate')
     claims = document.get('claims')
@@ -238,24 +239,43 @@ def check(document, native=False, cache=25, milliseconds=300_000):
         if row['best'] not in legal or source[legal.index(row['best'])] != scores.get(moves) or max(source) != scores.get(moves):
             fail('book recommends a suboptimal move')
 
-    replay_stats = []
-    if jobs:
-        payload = ''.join(f'{moves or "."} {threshold}\n' for moves, threshold in jobs)
+    strongest = {}
+    for (moves, threshold), expected in jobs.items():
+        key = (moves, expected)
+        if key not in strongest or (threshold > strongest[key] if expected else threshold < strongest[key]):
+            strongest[key] = threshold
+    by_move = {}
+    for (moves, expected), goal in strongest.items():
+        by_move.setdefault(moves, []).append((goal, expected))
+    for bounds in by_move.values():
+        if len(bounds) == 2 and max(bounds)[1]:
+            fail('contradictory frontier bounds')
+
+    def replay_frontier(pair):
+        moves, obligations = pair
+        payload = ''.join(f'{moves or "."} {threshold}\n' for threshold, _ in obligations)
         proc = subprocess.run([CHECKER, str(cache), str(milliseconds)], text=True, input=payload,
-                              capture_output=True, timeout=(milliseconds / 1000 + 5) * len(jobs) + 5, check=False)
+                              capture_output=True, timeout=(milliseconds / 1000 + 5) * len(obligations) + 5, check=False)
         if proc.returncode:
             fail('checker failed replay: ' + proc.stderr.strip())
         lines = proc.stdout.splitlines()
-        if len(lines) != len(jobs):
+        if len(lines) != len(obligations):
             fail('checker replay omitted a frontier')
-        for ((moves, threshold), expected), line in zip(jobs.items(), lines, strict=True):
+        records = []
+        for (threshold, expected), line in zip(obligations, lines, strict=True):
             verdict, nodes, microseconds = map(int, line.split())
             if verdict != int(expected):
                 fail(f'independent search rejected frontier {moves} {threshold}')
-            replay_stats.append({'moves': moves, 'absolute_threshold': threshold, 'holds': expected,
-                                 'nodes': nodes, 'microseconds': microseconds})
+            records.append({'moves': moves, 'absolute_threshold': threshold, 'holds': expected,
+                            'nodes': nodes, 'microseconds': microseconds})
+        return records
+
+    if not 1 <= workers <= 4 or not 12 <= cache <= 27 or workers * (8 << cache) > 2_147_483_648:
+        fail('checker resource envelope exceeded')
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        replay_stats = [row for records in pool.map(replay_frontier, by_move.items()) for row in records]
     return {'claims': len(visited), 'scalar_leaves': scalar_leaves, 'search_frontiers': replay_stats,
-            'positions': positions, 'book': book}
+            'frontiers_implied': len(jobs) - len(replay_stats), 'positions': positions, 'book': book}
 
 
 def browser_book(certificate):
@@ -286,6 +306,7 @@ def main():
     verify.add_argument('--native', action='store_true')
     verify.add_argument('--cache', type=int, default=25)
     verify.add_argument('--ms', type=int, default=300_000)
+    verify.add_argument('--workers', type=int, default=1)
     args = cli.parse_args()
     try:
         if args.command == 'late':
@@ -296,7 +317,7 @@ def main():
             if args.book:
                 write(args.book, browser_book(result))
         else:
-            print(json.dumps(check(read(args.certificate), args.native, args.cache, args.ms), separators=(',', ':')))
+            print(json.dumps(check(read(args.certificate), args.native, args.cache, args.ms, args.workers), separators=(',', ':')))
     except (ValueError, OSError, IndexError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         cli.exit(2, f'proof rejected: {error}\n')
 

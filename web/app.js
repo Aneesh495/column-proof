@@ -226,7 +226,7 @@ function renderAnalysis() {
   const proved = candidate && (analysis.optimal & (1 << (candidate - 1)));
   const result = analysis.lo === analysis.hi ? fmt(analysis.lo) : `${fmt(analysis.lo)} to ${fmt(analysis.hi)}`;
   const recommendation = candidate ? ` ${proved ? 'Optimal' : 'Candidate'} column ${candidate}.` : '';
-  const latency = analysis.nodes ? ` · ${Math.round(analysis.time / 1000)} ms` : '';
+  const latency = analysis.nodes ? ` · ${analysis.time < 1000 ? '<1' : Math.round(analysis.time / 1000)} ms` : '';
   text.textContent = `${result}.${recommendation} ${origin}${latency}.`;
   if (!analysis.alternatives.length) return;
   alternatives.hidden = false;
@@ -400,7 +400,13 @@ function renderProof() {
   const claim = proof.claims[proofTrail.at(-1)];
   const board = inspect(claim.moves);
   const comparison = claim.holds ? 'at least' : 'below';
-  byId('proof-summary').textContent = `Side-to-move score is ${comparison} ${claim.threshold}. ${claim.rule}.`;
+  const reason = {
+    branch: claim.holds ? 'One winning continuation suffices for this bound' : 'Every legal continuation is covered',
+    terminal: 'The game has ended',
+    scalar: 'Checked by independent grid minimax',
+    search: 'Checked by independent search',
+  }[claim.rule];
+  byId('proof-summary').textContent = `Side-to-move score is ${comparison} ${claim.threshold}. ${reason}.`;
   byId('proof-position').textContent = claim.moves || 'Empty board';
   const preview = byId('proof-grid');
   preview.setAttribute('aria-label', `Position ${claim.moves || 'empty board'}`);
@@ -437,6 +443,18 @@ byId('proof-button').addEventListener('click', async () => {
     }
     const id = proof.roots.find(root => proof.claims[root].moves === game.cursor) ?? proof.roots[0];
     proofTrail = [id];
+    const shown = proof.claims[id].moves;
+    const tabs = proof.roots.filter(root => proof.claims[root].moves === shown).map(root => {
+      const tab = document.createElement('button');
+      tab.className = 'button secondary';
+      tab.textContent = proof.claims[root].holds ? 'Lower bound' : 'Upper bound';
+      tab.addEventListener('click', () => {
+        proofTrail = [root];
+        renderProof();
+      });
+      return tab;
+    });
+    byId('proof-bounds').replaceChildren(...tabs);
     renderProof();
     byId('proof-dialog').showModal();
   } catch (error) {
