@@ -47,7 +47,48 @@ serve: build
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory build/site $(PORT)
 
 solve query: build/columnproof
-	build/columnproof $@ "$(MOVES)" $(ARGS)
+	build/columnproof $@ "$$MOVES" $(ARGS)
 
 clean:
 	rm -rf build
+
+PROFILE ?= quick
+PROOF ?= build/proof.json
+PROOF_ARGS ?=
+RELEASE_DIR ?= build/release
+export MOVES
+
+test: build
+	node --test tests/game.test.mjs
+	PYTHONPATH=tools $(PYTHON) -m unittest discover -s tests -p '*_test.py'
+	$(PYTHON) tools/small.py
+	$(PYTHON) tools/arena.py --profile fast
+	$(PYTHON) tools/holdout.py --profile fast
+
+prove: build/columnproof-check
+	$(PYTHON) tools/proof.py late "$$MOVES" "$(PROOF)"
+
+verify-proof: build/columnproof-check
+	$(PYTHON) tools/proof.py verify "$(if $(filter build/proof.json,$(PROOF)),web/proof.json,$(PROOF))" $(PROOF_ARGS)
+
+arena: build/columnproof
+	$(PYTHON) tools/arena.py --profile $(if $(filter full,$(PROFILE)),full,fast) $(ARGS)
+
+demo: build
+	$(PYTHON) tools/evidence.py demo
+	node tests/browser.mjs "$(EVIDENCE)/browser"
+
+bench: build
+	$(PYTHON) tools/benchmark.py $(ARGS)
+
+acceptance: build
+	$(PYTHON) tools/evidence.py collect "$(EVIDENCE)" --profile "$(PROFILE)"
+
+verify: build
+	$(PYTHON) tools/evidence.py verify "$(EVIDENCE)" $(ARGS)
+
+docs:
+	$(PYTHON) tools/diagrams.py --check
+
+release: build
+	$(PYTHON) tools/release.py "$(EVIDENCE)" "$(RELEASE_DIR)"
