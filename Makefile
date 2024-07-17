@@ -53,7 +53,7 @@ clean:
 	rm -rf build
 
 PROFILE ?= quick
-PROOF ?= build/proof.json
+PROOF ?=
 PROOF_ARGS ?=
 RELEASE_DIR ?= build/release
 export MOVES
@@ -66,10 +66,10 @@ test: build
 	$(PYTHON) tools/holdout.py --profile fast
 
 prove: build/columnproof-check
-	$(PYTHON) tools/proof.py late "$$MOVES" "$(PROOF)"
+	$(PYTHON) tools/proof.py late "$$MOVES" "$(or $(PROOF),build/proof.json)"
 
 verify-proof: build/columnproof-check
-	$(PYTHON) tools/proof.py verify "$(if $(filter build/proof.json,$(PROOF)),web/proof.json,$(PROOF))" $(PROOF_ARGS)
+	$(PYTHON) tools/proof.py verify "$(or $(PROOF),web/proof.json)" $(PROOF_ARGS)
 
 arena: build/columnproof
 	$(PYTHON) tools/arena.py --profile $(if $(filter full,$(PROFILE)),full,fast) $(ARGS)
