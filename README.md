@@ -1,0 +1,62 @@
+# Column Proof
+
+Play an original four-in-a-row game against a local engine. Review branches, analyze positions, and inspect the claims behind a sample proof.
+
+The standard empty board is a first-player win in **41 plies** under optimal play. Column **4** is the unique optimal opening. A player assigned Amber moves second and can lose against flawless play. Browser analysis distinguishes an exact value, a proved optimal move, and a candidate produced within the search budget.
+
+## Play
+
+Download the web ZIP from the [GitHub Releases page](https://github.com/Aneesh495/column-proof/releases). Unzip it, enter the extracted directory, and run:
+
+```sh
+python3 -m http.server --bind 127.0.0.1 8080
+```
+
+Visit [localhost:8080](http://127.0.0.1:8080). The app runs off a local HTTP server with WebAssembly and a module worker. For a source checkout:
+
+```sh
+make doctor
+make build
+make serve
+```
+
+Use keys **1–7**, or focus a column and use **Left**, **Right**, and **Enter**. On touch, tap a column. Review with the transport buttons. Use **Play here** to continue from a position. Changing side changes who plays future turns. Imports open paused. Move strings use one digit per drop and stop at the first terminal position. Full game exports preserve every saved branch in the versioned JSON file. The browser autosaves one match and keeps analysis local.
+
+| Strength | How it chooses |
+|---|---|
+| Casual | Short tactical lookahead |
+| Club | Six-ply heuristic search |
+| Solver | Verified opening lookup or bounded exact search, followed by a heuristic candidate when needed |
+
+## Query
+
+```sh
+make query MOVES=7663722372177157133642212515 ARGS='--cache 18 --ms 2000'
+make solve MOVES=121212
+make verify-proof
+```
+
+For the 28-ply example, column **6** is the only optimal drop. The side to move can force a win in **13 plies**. The exact scores by legal column are **1: −11**, **3: −11**, **4: −13**, **5: −11**, and **6: +2**. The score is tied to the game's absolute terminal ply. [Game rules and scores](docs/rules.md)
+
+## Build and verify
+
+A C++20 compiler, a Clang compiler with WebAssembly target support, LLD, GNU Make, Python 3.11 or later, and Node 22 or later are the supported source-build tools. Graphviz checks documentation. Browser tests use Chrome or Chromium and can take an explicit `CHROME_BIN`.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+make test
+make demo
+make bench
+make acceptance PROFILE=full EVIDENCE=.evidence/full
+make verify EVIDENCE=.evidence/full
+python3 tools/negative.py .evidence/full --output .evidence/negative.json
+make release EVIDENCE=.evidence/full
+```
+
+Collect acceptance in a clean checkout with a fresh evidence directory. The full profile runs the empty-board query and independently checks its certificate. Use `make verify EVIDENCE=.evidence/full ARGS='--deep --replay-browser'` to rerun both costly checks. Release archives contain raw evidence, unaltered Chrome captures, and a SHA-256 manifest. [Reproduction](docs/reproduction.md)
+
+## Scope
+
+The native search is defined for any valid standard witness. Searches honor the supplied node and time budget. Published coverage consists of exhaustive small-family checks, sampled standard queries, and an independently checked opening certificate. A time-bounded perfect-play guarantee for every legal 7 × 6 position remains open. [Evidence index](docs/evidence.md)
+
+[Architecture](docs/architecture.md) · [Rules](docs/rules.md) · [Reproduction](docs/reproduction.md) · [Runbook](docs/runbook.md) · [Sources](docs/sources.md)
