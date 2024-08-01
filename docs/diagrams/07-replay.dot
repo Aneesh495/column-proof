@@ -1,0 +1,18 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Branching records", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  a [label="Empty root"];
+  b [label="4"];
+  c [label="43"];
+  d [label="45"];
+  e [label="436"];
+  p [label="JSON with all witnesses"];
+  v [label="Restore checked tree"];
+  a -> b [label="drop"];
+  b -> c [label="first reply"];
+  b -> d [label="alternative"];
+  c -> e [label="continue"];
+  a -> p [label="tree"];
+  p -> v [label="replay every prefix"];
+}

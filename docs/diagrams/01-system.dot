@@ -1,0 +1,17 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Column Proof system", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  w [label="Witnessed moves"];
+  b [label="Bitboard and bounds"];
+  p [label="Native or worker query"];
+  u [label="Play and replay"];
+  c [label="Independent checker"];
+  e [label="Evidence and release"];
+  w -> b [label="replay"];
+  b -> p [label="search"];
+  p -> u [label="result"];
+  w -> c [label="witness"];
+  p -> c [label="claims"];
+  c -> e [label="verified obligations"];
+}

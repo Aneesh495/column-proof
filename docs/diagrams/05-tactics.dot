@@ -1,0 +1,18 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Safe tactical filtering", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  a [label="Legal drops"];
+  w [label="Direct winning drop"];
+  o [label="Opponent playable gaps"];
+  u [label="Unique forced response"];
+  s [label="Retain surviving drops"];
+  l [label="Opponent wins next turn"];
+  a -> w [label="immediate"];
+  a -> o [label="no immediate win"];
+  o -> l [label="multiple gaps"];
+  o -> u [label="one gap"];
+  o -> s [label="no gap"];
+  u -> s [label="filter drop under threat"];
+  s -> l [label="none survive"];
+}

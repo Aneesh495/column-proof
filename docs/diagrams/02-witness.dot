@@ -1,0 +1,18 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Witness acceptance", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  a [label="Read digits"];
+  v [label="Validate one drop"];
+  p [label="Record next board"];
+  t [label="Win or full board"];
+  x [label="Reject illegal continuation"];
+  d [label="Reachable position"];
+  a -> v [label="next"];
+  v -> x [label="bad column or full"];
+  v -> p [label="legal"];
+  p -> t [label="terminal?"];
+  t -> d [label="end of input"];
+  t -> v [label="still live"];
+  t -> x [label="terminal with trailing input"];
+}

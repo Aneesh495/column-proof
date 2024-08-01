@@ -1,0 +1,18 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Null-window evaluation", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  a [label="Threshold k"];
+  t [label="Terminal and tactical bounds"];
+  h [label="Cached interval"];
+  c [label="Inspect child at 1 − k"];
+  p [label="One false child proves k"];
+  r [label="Every true child refutes k"];
+  a -> t [label="resolve cheap cases"];
+  t -> h [label="unresolved"];
+  h -> c [label="bound misses"];
+  c -> p [label="exists"];
+  c -> r [label="all"];
+  p -> h [label="raise lower bound"];
+  r -> h [label="lower upper bound"];
+}

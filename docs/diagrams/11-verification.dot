@@ -1,0 +1,17 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Evidence validation", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  s [label="Clean source and frozen inputs"];
+  c [label="Acceptance process"];
+  b [label="Raw bundle and manifest"];
+  v [label="Independent verification"];
+  m [label="Copied semantic mutations"];
+  r [label="Rejection with cause"];
+  s -> c [label="run intended workloads"];
+  c -> b [label="save logs and outputs"];
+  b -> v [label="replay"];
+  b -> m [label="copy and rehash"];
+  m -> v [label="exercise verifier"];
+  v -> r [label="reject false statements"];
+}

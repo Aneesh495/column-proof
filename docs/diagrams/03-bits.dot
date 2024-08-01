@@ -1,0 +1,16 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Sentinel bitboard state", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  f [label="Bottom bit in each lane"];
+  m [label="Occupied mask"];
+  s [label="Side-to-move mask"];
+  d [label="Lowest open cells"];
+  k [label="Injective key"];
+  c [label="Canonical reflected key"];
+  f -> d [label="add then mask"];
+  m -> d [label="lane carries"];
+  m -> k [label="sum"];
+  s -> k [label="color bits"];
+  k -> c [label="minimum"];
+}

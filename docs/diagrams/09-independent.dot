@@ -1,0 +1,16 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Independent checks", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  w [label="Original witness"];
+  n [label="Native 7-bit lanes"];
+  g [label="Scalar grid"];
+  c [label="Checker 8-bit lanes"];
+  r [label="Compare WDL and distance"];
+  w -> n [label="score and candidate"];
+  w -> g [label="audit sequences"];
+  w -> c [label="absolute predicates"];
+  n -> r [label="query"];
+  g -> r [label="stratified data"];
+  c -> r [label="holdout and proof"];
+}

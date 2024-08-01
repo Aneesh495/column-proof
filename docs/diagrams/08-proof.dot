@@ -1,0 +1,17 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Threshold certificate", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  e [label="Exact score s"];
+  l [label="Prove threshold s"];
+  u [label="Refute threshold s+1"];
+  o [label="One legal child refutes 1−s"];
+  a [label="All legal children prove −s"];
+  f [label="Scalar or native checked frontier"];
+  e -> l [label="lower bound"];
+  e -> u [label="upper bound"];
+  l -> o [label="OR branch"];
+  u -> a [label="AND branch"];
+  o -> f [label="leaf"];
+  a -> f [label="leaf"];
+}

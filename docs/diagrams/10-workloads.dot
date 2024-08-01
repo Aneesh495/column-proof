@@ -1,0 +1,17 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Frozen workload sources", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  f [label="Seed and phase quotas"];
+  l [label="Legal randomized walks"];
+  s [label="Scalar labels"];
+  h [label="Separate unfiltered holdout"];
+  p [label="Named external vectors"];
+  e [label="Raw results and rollups"];
+  f -> l [label="deterministic"];
+  l -> s [label="tactical or full minimax"];
+  l -> h [label="separate seed"];
+  s -> e [label="expected values"];
+  h -> e [label="independent thresholds"];
+  p -> e [label="score conversion"];
+}
