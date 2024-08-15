@@ -15,7 +15,6 @@ using U64 = std::uint64_t;
 using Clock = std::chrono::steady_clock;
 constexpr U64 feet = 0x0001010101010101;
 constexpr U64 tiles = feet * 63;
-constexpr U64 keyBits = (U64{1} << 56) - 1;
 constexpr int full = 42;
 constexpr int origin = 43;
 constexpr std::array<int, 4> directions{1, 7, 8, 9};
