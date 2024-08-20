@@ -52,6 +52,118 @@
           "proved": false
         }
       ]
+    },
+    "1": {
+      "status": "exact",
+      "lo": 3,
+      "hi": 3,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 4,
+          "lower": 3,
+          "upper": 3,
+          "proved": true
+        }
+      ]
+    },
+    "2": {
+      "status": "exact",
+      "lo": 1,
+      "hi": 1,
+      "candidate": 3,
+      "optimal": 4,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 3,
+          "lower": 1,
+          "upper": 1,
+          "proved": true
+        }
+      ]
+    },
+    "3": {
+      "status": "exact",
+      "lo": 0,
+      "hi": 0,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 4,
+          "lower": 0,
+          "upper": 0,
+          "proved": true
+        }
+      ]
+    },
+    "4": {
+      "status": "exact",
+      "lo": -2,
+      "hi": -2,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 4,
+          "lower": -2,
+          "upper": -2,
+          "proved": true
+        }
+      ]
+    },
+    "5": {
+      "status": "exact",
+      "lo": 0,
+      "hi": 0,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 4,
+          "lower": 0,
+          "upper": 0,
+          "proved": true
+        }
+      ]
+    },
+    "6": {
+      "status": "exact",
+      "lo": 1,
+      "hi": 1,
+      "candidate": 5,
+      "optimal": 16,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 5,
+          "lower": 1,
+          "upper": 1,
+          "proved": true
+        }
+      ]
+    },
+    "7": {
+      "status": "exact",
+      "lo": 3,
+      "hi": 3,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 4,
+          "lower": 3,
+          "upper": 3,
+          "proved": true
+        }
+      ]
     }
   }
 }
