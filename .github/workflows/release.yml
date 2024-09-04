@@ -34,7 +34,17 @@ jobs:
           make verify
           python3 tools/negative.py .evidence/current --output .evidence/negative.json
       - name: Assemble release assets
-        run: make release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mac_asset=column-proof-native-darwin-arm64.tar.gz
+          if gh release view "$GITHUB_REF_NAME" --json isDraft,assets +            --jq '. | select(.isDraft) | .assets[].name' | grep -Fx "$mac_asset" >/dev/null; then
+            gh release download "$GITHUB_REF_NAME" --pattern "$mac_asset" --dir "$RUNNER_TEMP"
+            make release ARGS="--macos '$RUNNER_TEMP/$mac_asset'"
+          else
+            make release
+          fi
       - name: Stage, validate, and publish preview
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,12 +59,13 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" build/release/* --clobber
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate             --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .assets[] | [.name,.digest] | @tsv" > "$stage/digests"
+          test "$(wc -l < "$stage/digests")" -eq "$(find build/release -maxdepth 1 -type f | wc -l)"
           while read -r hash name; do
             test "$(awk -v key="$name" '$1 == key { print $2 }' "$stage/digests")" = "sha256:$hash"
           done < build/release/SHA256SUMS
           notes_hash="$(sha256sum build/release/SHA256SUMS | cut -d' ' -f1)"
           test "$(awk '$1 == "SHA256SUMS" { print $2 }' "$stage/digests")" = "sha256:$notes_hash"
-          gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease
+          gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease --notes-file build/release/RELEASE.md
           gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == true) | .url'
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

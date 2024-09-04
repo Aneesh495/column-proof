@@ -9,7 +9,7 @@ ARGS ?=
 EVIDENCE ?= .evidence/current
 WEB := $(wildcard web/*)
 
-.PHONY: bootstrap doctor build test serve solve query prove verify-proof arena demo bench acceptance verify docs release clean
+.PHONY: bootstrap doctor build test serve solve query prove verify-proof arena demo bench acceptance verify docs release macos-package clean
 
 bootstrap: doctor build
 
@@ -21,7 +21,7 @@ doctor:
 	@node --version
 	@dot -V
 
-build: build/columnproof build/columnproof-check build/site/solver.wasm $(patsubst web/%,build/site/%,$(WEB))
+build: build/columnproof build/columnproof-check build/site/solver.wasm build/site/opening-proof.json $(patsubst web/%,build/site/%,$(WEB))
 
 build/columnproof: src/main.cpp src/board.hpp src/search.hpp
 	@mkdir -p build
@@ -38,6 +38,10 @@ build/browser.o: src/browser.cpp src/board.hpp src/search.hpp
 build/site/solver.wasm: build/browser.o
 	@mkdir -p build/site
 	$(WASM_LD) --no-entry --strip-all --allow-undefined --export=input --export=evaluate $< -o $@
+
+build/site/opening-proof.json: data/opening-proof.json
+	@mkdir -p build/site
+	cp $< $@
 
 build/site/%: web/%
 	@mkdir -p build/site
@@ -56,6 +60,7 @@ PROFILE ?= quick
 PROOF ?=
 PROOF_ARGS ?=
 RELEASE_DIR ?= build/release
+MACOS_PACKAGE ?= build/column-proof-native-darwin-arm64.tar.gz
 export MOVES
 
 test: build
@@ -91,4 +96,7 @@ docs:
 	$(PYTHON) tools/diagrams.py --check
 
 release: build
-	$(PYTHON) tools/release.py "$(EVIDENCE)" "$(RELEASE_DIR)"
+	$(PYTHON) tools/release.py pack "$(EVIDENCE)" "$(RELEASE_DIR)" $(ARGS)
+
+macos-package: build/columnproof build/columnproof-check
+	$(PYTHON) tools/release.py macos "$(MACOS_PACKAGE)"
