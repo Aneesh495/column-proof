@@ -4,6 +4,8 @@ Record `git rev-parse HEAD`, OS and CPU, compiler and linker versions, and avail
 
 Browser solver play uses 700 ms and 4,600,000 nodes. On-demand browser analysis uses 1,150 ms and 7,200,000 nodes. The shared engine checks wall time in node groups. Terminal and tactical work may finish earlier. Each browser worker allocates an 8 MiB transposition table plus linear-memory overhead. Turning a request over to a new worker discards that cache. Browser and native budgets describe distinct environments. Browser speed measurements use a host WASM worker and real Chrome interactions in separate records.
 
+`browser/mobile-budget.json` records 12 queries at a 390 × 844 viewport. Each budget sees a certified first-drop reply, the exact midgame fixture, and a two-ply position whose known score can be used to check a bounded response. The two browser configurations set the Chrome renderer CPU rate to 1× and 4×. Elapsed and worker time are reported separately. Dedicated worker throughput can stay comparable between renderer settings. These are desktop Chrome measurements. [Chrome DevTools emulation reference](https://chromedevtools.github.io/devtools-protocol/tot/Emulation/#method-setCPUThrottlingRate)
+
 | Workload | Command | Input |
 |---|---|---|
 | Toolchain | `make doctor` | Local tool versions |
@@ -20,5 +22,7 @@ Browser solver play uses 700 ms and 4,600,000 nodes. On-demand browser analysis 
 | Package | `make release` | Verified acceptance and passing negative controls |
 
 Use `make build NATIVE=-march=native` in a fresh build directory for a host-specific build. Release builds use the portable defaults. Optimization flags do not alter gameplay. Local files use UTF-8 and standard JSON. Distances are exact whole plies. Timer fields use monotonic wall time and microseconds except where names explicitly say milliseconds. Node counters record visited predicate calls. A browser bound can be wider than a native bound.
+
+Build an Apple Silicon archive from a clean checkout with `make macos-package`. To include it in a preview, upload it to the verified tag's GitHub Release draft before the hosted workflow assembles assets. The workflow compares the tag SHA, executable architecture and digests, proof payload, and smoke results before adding the archive to the published manifest.
 
 When recreating published evidence, unpack the evidence tarball, check out its recorded source, build the engine, and invoke `make verify EVIDENCE=/path/to/evidence`. Use target-appropriate native binaries from the release or rebuild from source. GitHub release attachments are covered by the published SHA-256 manifest.

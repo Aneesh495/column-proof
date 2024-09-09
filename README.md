@@ -2,7 +2,7 @@
 
 Play an original four-in-a-row game against a local engine. Review branches, analyze positions, and inspect the claims behind a sample proof.
 
-The standard empty board is a first-player win in **41 plies** under optimal play. Column **4** is the unique optimal opening. A player assigned Amber moves second and can lose against flawless play. Browser analysis distinguishes an exact value, a proved optimal move, and a candidate produced within the search budget.
+The standard empty board is a first-player win in **41 plies** under optimal play. Column **4** is the unique optimal opening. A player assigned Amber moves second and can lose against flawless play. The opening book gives an exact value and a proved optimal reply after any first drop. Browser analysis distinguishes these from candidates produced within the search budget.
 
 ## Play
 
@@ -19,6 +19,8 @@ make doctor
 make build
 make serve
 ```
+
+The GitHub release also has native archives for Linux x86-64 and Apple Silicon. Extract the archive for your system and run the example in `START.txt`.
 
 Use keys **1–7**, or focus a column and use **Left**, **Right**, and **Enter**. On touch, tap a column. Review with the transport buttons. Use **Play here** to continue from a position. Changing side changes who plays future turns. Imports open paused. Move strings use one digit per drop and stop at the first terminal position. Full game exports preserve every saved branch in the versioned JSON file. The browser autosaves one match and keeps analysis local.
 

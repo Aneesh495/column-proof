@@ -6,11 +6,11 @@ A release evidence bundle gives pass, failure, resource, and exit records for it
 |---|---|---|---|
 | Reachability and terminal rules | [Board](../src/board.hpp), [replay](../web/game.js) | `make test`, `logs/small.stdout`, browser export and import test | Witnessed standard histories |
 | Tiny-family exhaustive values | [Small families](../tools/small.py) | `small.json` compares all states and their mirrors | 19,882 positions, three rectangular family/rule combinations |
-| Standard opening | [Native search](../src/search.hpp), [checker](../src/checker.cpp), [opening certificate](../data/opening-proof.json) | `opening-native.json` and `opening-check.json` in a full evidence bundle | Exact score +2, 41 plies, only column 4 optimal |
+| Standard opening | [Native search](../src/search.hpp), [checker](../src/checker.cpp), [opening certificate](../data/opening-proof.json) | `opening-native.json` and `opening-check.json` in a full evidence bundle | Exact score +2, 41 plies, only column 4 optimal. One optimal answer for each of the seven first drops |
 | Standard known and adversarial positions | [Arena](../tools/arena.py), [workload](../data/workload.json) | `arena.json` | Sampled decision and timing coverage |
 | Arbitrary-state query path | [Native and independent holdout](../tools/holdout.py) | `holdout.json`; inspect every bound and checked recommendation | Correctness of finite search by induction and independently exercised samples. Universal SLA open |
 | Desktop and mobile-width game | [Chrome workflow](../tests/browser.mjs) | `browser/browser.json` and captures | Chrome keyboard, touch emulation, both sides, resize, replay, load and cancellation |
-| Benchmarks | [Benchmark](../tools/benchmark.py) | `benchmark.json` | Native process and WASM cold/warm timing, memory, cancellation. Physical mobile measurements open |
+| Benchmarks | [Native and WASM benchmark](../tools/benchmark.py), [Chrome workflow](../tests/browser.mjs) | `benchmark.json` and `browser/mobile-budget.json` | Native process and WASM cold/warm timing, memory, cancellation. Chrome mobile-width comparison of Solver and Analyze budgets. Physical mobile measurements open |
 | Reject falsification | [Verifier](../tools/evidence.py), [mutations](../tools/negative.py) | `negative-controls.json`; rehashes structurally valid mutations | WDL, best move, input, proof, denominator, checker replay, missing file, corruption |
 | Distribution | [Release workflow](../.github/workflows/release.yml) | Published prerelease, tag SHA and asset digest verification | Preview scope |
 | Delivery scale | Source history and production tree | Git commit history and source inventory | Original-line and history targets remain open. The preview is an integrated implementation |
