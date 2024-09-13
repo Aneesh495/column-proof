@@ -39,7 +39,9 @@ jobs:
         run: |
           set -euo pipefail
           mac_asset=column-proof-native-darwin-arm64.tar.gz
-          if gh release view "$GITHUB_REF_NAME" --json isDraft,assets +            --jq '. | select(.isDraft) | .assets[].name' | grep -Fx "$mac_asset" >/dev/null; then
+          release_filter=".[] | select(.tag_name == \"$GITHUB_REF_NAME\" and .draft)"
+          staged_mac="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq "$release_filter | .assets[].name | select(. == \"$mac_asset\")")"
+          if [[ "$staged_mac" == "$mac_asset" ]]; then
             gh release download "$GITHUB_REF_NAME" --pattern "$mac_asset" --dir "$RUNNER_TEMP"
             make release ARGS="--macos '$RUNNER_TEMP/$mac_asset'"
           else
