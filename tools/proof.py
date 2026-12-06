@@ -11,6 +11,16 @@ RULES = Rules()
 MAX_BYTES = 4_000_000
 MAX_NODES = 30_000
 CHECKER = Path('build/columnproof-check').resolve()
+MIRROR = str.maketrans('1234567', '7654321')
+
+
+def absolute_claim(node):
+    """Translate a relative claim to the checker's Ruby-side predicate."""
+    moves, threshold, holds = node['moves'], node['threshold'], node['holds']
+    canonical = min(moves, moves.translate(MIRROR))
+    if len(moves) % 2:
+        return (canonical, 1 - threshold), not holds
+    return (canonical, threshold), holds
 
 
 def read(path):
@@ -76,7 +86,7 @@ def late_certificate(moves, levels):
     return search
 
 
-def opening_certificate(native):
+def opening_certificate(native, replies=None):
     if native.get('moves') != '' or native.get('status') != 'exact' or not native.get('alternatives_complete'):
         raise ValueError('opening statement requires a complete native root query')
     lo, hi = native['range']
@@ -117,6 +127,19 @@ def opening_certificate(native):
     certificate['roots'] = roots
     certificate['positions'].insert(0, {'moves': '', 'score': lo, 'lower': roots[0], 'upper': roots[1]})
     certificate['book'].append({'moves': '', 'columns': list(range(1, 8)), 'scores': scores, 'best': best})
+    if replies is not None:
+        if set(replies) != set('1234') or any(type(col) is not int or not 1 <= col <= 7 for col in replies.values()):
+            fail('expected a candidate for each canonical first move')
+        for position in certificate['positions'][1:]:
+            moves, score = position['moves'], position['score']
+            reflected = moves.translate(MIRROR)
+            col = replies[min(moves, reflected)]
+            if reflected < moves:
+                col = 8 - col
+            witness = add(moves + str(col), 1 - score, False, 'search', [])
+            lower_claim = claims[position['lower']]
+            lower_claim.update(rule='branch', children=[witness])
+            certificate['book'].append({'moves': moves, 'columns': [col], 'scores': [score], 'best': col})
     return certificate
 
 
@@ -199,9 +222,7 @@ def check(document, native=False, cache=25, milliseconds=300_000, workers=1):
         elif rule == 'search':
             if not native or not legal:
                 fail('independent search leaf requires the native profile')
-            canonical = min(moves, moves.translate(str.maketrans('1234567', '7654321')))
-            absolute = (canonical, 1 - threshold if ply % 2 else threshold)
-            truth = not holds if ply % 2 else holds
+            absolute, truth = absolute_claim(node)
             if absolute in jobs and jobs[absolute] != truth:
                 fail('contradictory search frontier')
             jobs[absolute] = truth
@@ -209,6 +230,7 @@ def check(document, native=False, cache=25, milliseconds=300_000, workers=1):
             fail('unknown proof method')
 
     scores = {}
+    lowers = {}
     for position in positions:
         if type(position) is not dict or set(position) != {'moves', 'score', 'lower', 'upper'}:
             fail('unexpected exact-position statement')
@@ -222,21 +244,34 @@ def check(document, native=False, cache=25, milliseconds=300_000, workers=1):
             if node['moves'] != history or node['threshold'] != threshold or node['holds'] is not holds:
                 fail('score is not implied by proof bounds')
         scores[history] = score
+        lowers[history] = get(position['lower'])
     for root in roots:
         visit(root)
     if len(visited) != len(claims) or len(set(roots)) != len(roots):
         fail('detached or duplicate claims')
 
+    listed = set()
     for row in book:
         if type(row) is not dict or set(row) != {'moves', 'columns', 'scores', 'best'}:
             fail('invalid book row')
         moves = row['moves']
         board, won = RULES.replay(moves)
         legal = [] if won else [col + 1 for col in RULES.legal(board)]
+        columns = row['columns']
+        best = row['best']
+        if moves in listed or type(best) is not int or best not in legal or moves not in scores:
+            fail('invalid book position or candidate')
+        listed.add(moves)
+        if columns != legal:
+            lower = lowers[moves]
+            if (columns != [best] or row['scores'] != [scores[moves]] or lower['rule'] != 'branch' or
+                    get(lower['children'][0])['moves'] != moves + str(best)):
+                fail('book candidate lacks a matching optimal witness')
+            continue
         source = [-scores.get(moves + str(col), 99) for col in legal]
-        if row['columns'] != legal or row['scores'] != source or 99 in source or -99 in source or not legal:
+        if row['scores'] != source or -99 in source:
             fail('book alternatives lack exact child support')
-        if row['best'] not in legal or source[legal.index(row['best'])] != scores.get(moves) or max(source) != scores.get(moves):
+        if source[legal.index(best)] != scores[moves] or max(source) != scores[moves]:
             fail('book recommends a suboptimal move')
 
     strongest = {}
@@ -301,6 +336,7 @@ def main():
     root.add_argument('source')
     root.add_argument('output')
     root.add_argument('--book')
+    root.add_argument('--replies', help='frozen map of first moves 1 through 4 to candidate columns')
     verify = actions.add_parser('verify')
     verify.add_argument('certificate')
     verify.add_argument('--native', action='store_true')
@@ -312,7 +348,7 @@ def main():
         if args.command == 'late':
             write(args.output, late_certificate(args.moves, args.levels))
         elif args.command == 'opening':
-            result = opening_certificate(read(args.source))
+            result = opening_certificate(read(args.source), read(args.replies) if args.replies else None)
             write(args.output, result)
             if args.book:
                 write(args.book, browser_book(result))

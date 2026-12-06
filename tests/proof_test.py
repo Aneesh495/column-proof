@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from proof import check
+from proof import absolute_claim, check
 
 
 class ProofTest(unittest.TestCase):
@@ -33,6 +33,17 @@ class ProofTest(unittest.TestCase):
         leaf['rule'] = 'terminal'
         with self.assertRaisesRegex(ValueError, 'invalid terminal'):
             check(mutation)
+
+    def test_book_rejects_an_unwitnessed_optimal_reply(self):
+        opening = json.loads(Path('data/opening-proof.json').read_bytes())
+        reply = next(row for row in opening['book'] if row['moves'] == '2')
+        reply['best'] = reply['columns'][0] = 2
+        with self.assertRaisesRegex(ValueError, 'matching optimal witness'):
+            check(opening, native=True)
+
+    def test_opening_frontier_conversion_changes_perspective_only_on_odd_plies(self):
+        self.assertEqual(absolute_claim({'moves': '7', 'threshold': 4, 'holds': False}), (('1', -3), True))
+        self.assertEqual(absolute_claim({'moves': '74', 'threshold': -2, 'holds': False}), (('14', -2), False))
 
 
 if __name__ == '__main__':
