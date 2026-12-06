@@ -152,6 +152,23 @@ static void query(Search& search, const Options& options, const std::string& mov
     std::cout << "}\n";
 }
 
+static void batch(Search& search, const Options& options) {
+    std::string line;
+    line.reserve(capacity + 2);
+    auto flush = [&] {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.size() <= capacity) query(search, options, line);
+        else std::cout << "{\"error\":\"history exceeds board capacity\"}\n";
+        std::cout.flush();
+        line.clear();
+    };
+    for (int ch; !cancelled && (ch = std::cin.get()) != EOF;) {
+        if (ch == '\n') flush();
+        else if (line.size() < capacity + 2) line.push_back(static_cast<char>(ch));
+    }
+    if (!cancelled && !line.empty()) flush();
+}
+
 int main(int argc, char** argv) {
     try {
         auto options = parse(argc, argv);
@@ -159,20 +176,8 @@ int main(int argc, char** argv) {
         std::signal(SIGTERM, interrupt);
         auto entries = std::make_unique<Bits[]>(1ull << options.cache);
         Search search{{entries.get(), options.cache}};
-        if (!options.batch) query(search, options, options.moves);
-        else {
-            std::string line;
-            line.reserve(capacity);
-            for (int ch; !cancelled && (ch = std::cin.get()) != EOF;) {
-                if (ch == '\n') {
-                    if (line.size() <= capacity) query(search, options, line);
-                    else std::cout << "{\"error\":\"history exceeds board capacity\"}\n";
-                    std::cout.flush();
-                    line.clear();
-                } else if (line.size() <= capacity) line.push_back(static_cast<char>(ch));
-            }
-            if (!cancelled && !line.empty()) query(search, options, line);
-        }
+        if (options.batch) batch(search, options);
+        else query(search, options, options.moves);
     } catch (const std::exception& error) {
         std::cerr << "columnproof: " << error.what() << '\n';
         return 2;

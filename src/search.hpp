@@ -3,7 +3,6 @@
 
 namespace columnproof {
 
-constexpr int undefined = 64;
 constexpr int preference[] = {3, 2, 4, 1, 5, 0, 6};
 
 struct Interval {
