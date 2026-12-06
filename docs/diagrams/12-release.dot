@@ -1,0 +1,16 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Tagged release delivery", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  t [label="Preview tag and source SHA"];
+  a [label="Hosted build and acceptance"];
+  p [label="Pack web, native, evidence"];
+  d [label="Draft GitHub release"];
+  v [label="Verify hosted asset SHA-256"];
+  r [label="Published prerelease"];
+  t -> a [label="checkout exact tag"];
+  a -> p [label="valid evidence"];
+  p -> d [label="upload"];
+  d -> v [label="read asset digests"];
+  v -> r [label="publish"];
+}

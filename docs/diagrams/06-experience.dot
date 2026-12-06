@@ -1,0 +1,17 @@
+digraph ColumnProof {
+  graph [rankdir=TB, pad=0.24, bgcolor="#fbf9f3", label="Game cursor and worker", labelloc=t, fontname="Helvetica", fontsize=18];
+  node [shape=box, style="rounded,filled", fillcolor="#e7eee0", color="#476457", fontname="Helvetica", margin="0.15,0.09"];
+  edge [color="#59756a", fontcolor="#37483f", fontname="Helvetica", fontsize=10];
+  u [label="Player action"];
+  s [label="Validate and persist cursor"];
+  w [label="Worker sees current witness"];
+  r [label="Request ID and result"];
+  v [label="Apply matching response"];
+  x [label="Stop or review"];
+  u -> s [label="drop or navigate"];
+  s -> w [label="active turn or analysis"];
+  w -> r [label="timed query"];
+  r -> v [label="matching ID and cursor"];
+  x -> w [label="terminate"];
+  x -> s [label="selected branch"];
+}
