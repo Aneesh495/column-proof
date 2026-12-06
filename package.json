@@ -1,1 +1,1 @@
-{"name":"column-proof","private":true,"type":"module"}
+{"name":"column-proof","private":true,"type":"module","devDependencies":{"playwright-core":"^1.57.0"}}
