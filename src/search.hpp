@@ -1,0 +1,215 @@
+#pragma once
+#include "board.hpp"
+
+namespace columnproof {
+
+constexpr int undefined = 64;
+constexpr int preference[] = {3, 2, 4, 1, 5, 0, 6};
+
+struct Interval {
+    int lower;
+    int upper;
+    bool exact() const { return lower == upper; }
+};
+
+struct Transpositions {
+    static constexpr Bits keyMask = (1ull << 49) - 1;
+    Bits* entries;
+    unsigned exponent;
+    Bits hits = 0;
+
+    Bits& slot(Bits key) const {
+        // Mix both initially zero high bits and nearby keys before selecting a slot.
+        return entries[(key * 0x9e3779b97f4a7c15ull) >> (64 - exponent)];
+    }
+
+    Interval bounds(Bits key) {
+        Bits word = slot(key);
+        if (!word || (word & keyMask) != key) return {-63, 63};
+        ++hits;
+        return {int((word >> 49) & 127) - 64, int(word >> 56) - 64};
+    }
+
+    void record(Bits key, Interval range, int threshold, bool proved) const {
+        if (proved) range.lower = threshold;
+        else range.upper = threshold - 1;
+        slot(key) = key | (Bits(range.lower + 64) << 49) | (Bits(range.upper + 64) << 56);
+    }
+};
+
+using Stop = bool (*)(void*);
+
+struct Search {
+    Transpositions cache;
+    Bits nodes = 0;
+    Bits limit = 0;
+    Stop stop = nullptr;
+    void* context = nullptr;
+    bool interrupted = false;
+
+    void reset(Bits budget, Stop callback = nullptr, void* data = nullptr) {
+        nodes = 0;
+        cache.hits = 0;
+        limit = budget;
+        stop = callback;
+        context = data;
+        interrupted = false;
+    }
+
+    bool atLeast(Board board, int threshold) {
+        if (nodes == limit || ((nodes & 4095) == 0 && stop && stop(context))) {
+            interrupted = true;
+            return false;
+        }
+        ++nodes;
+        Bits legal = board.drops();
+        if (!legal) return threshold <= 0;
+        const Bits us = board.turn;
+        const Bits them = board.other();
+        const Bits wins = Board::gaps(us, board.used);
+        if (legal & wins) return threshold <= capacity - board.ply;
+
+        // A surviving drop postpones the earliest loss by two more plies.
+        Bits threats = Board::gaps(them, board.used);
+        Bits forced = threats & legal;
+        Bits candidates = forced ? forced : legal;
+        if (forced & (forced - 1)) candidates = 0;
+        candidates &= ~(threats >> 1);
+        if (!candidates) return threshold <= -(capacity - board.ply - 1);
+
+        // With immediate wins ruled out, the first possible win is three plies
+        // away. If there are fewer remaining plies, the ceiling is a draw.
+        const int remaining = capacity - board.ply;
+        const int upper = remaining > 2 ? remaining - 2 : 0;
+        const int lower = remaining > 3 ? 3 - remaining : 0;
+        if (threshold > upper) return false;
+        if (threshold <= lower) return true;
+
+        const Bits key = board.key();
+        const Bits reflected = Board::reflect(key);
+        const Bits canonical = reflected < key ? reflected : key;
+        Interval known = cache.bounds(canonical);
+        if (threshold <= known.lower) return true;
+        if (threshold > known.upper) return false;
+
+        struct Candidate { Bits drop; int threats; };
+        Candidate ordered[columns];
+        int count = 0;
+        if (key == reflected) candidates &= 0x0fffffffull;
+        for (int col : preference) {
+            const Bits drop = candidates & Board::column(col);
+            if (!drop) continue;
+            const int weight = __builtin_popcountll(Board::gaps(us | drop, board.used | drop));
+            int position = count++;
+            while (position > 0 && ordered[position - 1].threats < weight) {
+                ordered[position] = ordered[position - 1];
+                --position;
+            }
+            ordered[position] = {drop, weight};
+        }
+        for (int i = 0; i < count; ++i) {
+            bool refutation = atLeast(board.after(ordered[i].drop), 1 - threshold);
+            if (interrupted) return false;
+            if (!refutation) {
+                cache.record(canonical, known, threshold, true);
+                return true;
+            }
+        }
+        cache.record(canonical, known, threshold, false);
+        return false;
+    }
+
+    Interval value(Board board) {
+        if (Board::aligned(board.other())) {
+            const int score = board.ply - decisive;
+            return {score, score};
+        }
+        if (board.ply == capacity) return {0, 0};
+        Interval score{board.ply + 1 - capacity, capacity - board.ply};
+        // Resolve the sign first. Restrict subsequent windows to attainable
+        // terminal plies for the winning color.
+        if (atLeast(board, 1)) score.lower = 1;
+        else if (!interrupted) score.upper = 0;
+        if (interrupted) return score;
+        if (score.upper == 0) {
+            if (atLeast(board, 0)) return {0, 0};
+            if (interrupted) return score;
+            score.upper = -1;
+        }
+        const int parity = (board.ply + (score.lower > 0 ? 0 : 1)) & 1;
+        if ((score.lower & 1) != parity) ++score.lower;
+        if ((score.upper & 1) != parity) --score.upper;
+        while (!score.exact()) {
+            const int choices = (score.upper - score.lower) / 2;
+            const int threshold = score.lower + 2 * ((choices + 1) / 2);
+            const bool passed = atLeast(board, threshold);
+            if (interrupted) break;
+            if (passed) score.lower = threshold;
+            else score.upper = threshold - 2;
+        }
+        return score;
+    }
+};
+
+inline int recommendation(Board board) {
+    int best = -1;
+    int bestWeight = -32768;
+    Bits legal = board.drops();
+    const Bits us = board.turn;
+    const Bits them = board.other();
+    const Bits theirGaps = Board::gaps(them, board.used);
+    for (int col : preference) {
+        Bits drop = legal & Board::column(col);
+        if (!drop) continue;
+        if (Board::aligned(us | drop)) return col;
+        Board next = board.after(drop);
+        int weight = __builtin_popcountll(Board::gaps(us | drop, next.used)) * 8;
+        if (next.drops() & theirGaps) weight -= 1000;
+        if (weight > bestWeight) {
+            bestWeight = weight;
+            best = col;
+        }
+    }
+    return best;
+}
+
+struct Analysis {
+    Interval root;
+    Interval moves[columns];
+    int best;
+    unsigned legal;
+    unsigned optimal;
+};
+
+inline Analysis analyze(Search& engine, Board board, bool alternatives) {
+    Analysis result{};
+    for (auto& interval : result.moves) interval = {-63, 63};
+    result.best = board.terminal() ? -1 : recommendation(board);
+    Bits drops = board.terminal() ? 0 : board.drops();
+    for (int col = 0; col < columns; ++col) {
+        const Bits drop = drops & Board::column(col);
+        if (drop) result.legal |= 1u << col;
+    }
+    result.root = engine.value(board);
+    if (engine.interrupted || !drops || !alternatives) return result;
+
+    int best = -1;
+    int bestLower = -64;
+    for (int col : preference) {
+        const Bits drop = drops & Board::column(col);
+        if (!drop) continue;
+        Interval child = engine.value(board.after(drop));
+        auto& range = result.moves[col];
+        range = {-child.upper, -child.lower};
+        if (range.lower > bestLower) {
+            bestLower = range.lower;
+            best = col;
+        }
+        if (range.lower == result.root.lower) result.optimal |= 1u << col;
+        if (engine.interrupted) break;
+    }
+    if (best >= 0) result.best = best;
+    return result;
+}
+
+}
