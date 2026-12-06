@@ -1,0 +1,68 @@
+name: Publish verified preview
+on:
+  push:
+    tags:
+      - 'v*-preview.*'
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Bootstrap exact source
+        run: |
+          test "$(git rev-parse HEAD)" = "$(git rev-list -n 1 "$GITHUB_REF_NAME")"
+          if ! command -v wasm-ld || ! command -v dot; then
+            sudo apt-get update -qq
+            sudo apt-get install -y clang lld graphviz
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          make build test docs
+      - name: Run and verify the full measured workload
+        run: |
+          make acceptance PROFILE=full
+          make verify
+          python3 tools/negative.py .evidence/current --output .evidence/negative.json
+      - name: Assemble release assets
+        run: make release
+      - name: Stage, validate, and publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          if gh release view "$GITHUB_REF_NAME" --json isDraft > "$stage/state.json" 2>/dev/null; then
+            jq -e '.isDraft == true' "$stage/state.json"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease               --title "Column Proof $GITHUB_REF_NAME" --notes-file build/release/RELEASE.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" build/release/* --clobber
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate             --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .assets[] | [.name,.digest] | @tsv" > "$stage/digests"
+          while read -r hash name; do
+            test "$(awk -v key="$name" '$1 == key { print $2 }' "$stage/digests")" = "sha256:$hash"
+          done < build/release/SHA256SUMS
+          notes_hash="$(sha256sum build/release/SHA256SUMS | cut -d' ' -f1)"
+          test "$(awk '$1 == "SHA256SUMS" { print $2 }' "$stage/digests")" = "sha256:$notes_hash"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == true) | .url'
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-evidence
+          path: |
+            .evidence/
+            build/release/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
