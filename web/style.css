@@ -121,6 +121,7 @@ dialog::backdrop { background: #16282382; }
 .window textarea { width: 100%; padding: 9px; resize: vertical; border: 1px solid var(--edge); border-radius: 6px; background: white; }
 .window button.primary { margin-top: 15px; }
 .close { float: right; background: transparent; border: 0; font-size: 1.5rem; line-height: 1; padding: 3px 6px; }
+#proof-bounds { margin-top: 11px; }
 .proof-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 9px; border-radius: 7px; background: var(--board); width: min(100%, 280px); }
 #proof-choices { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 

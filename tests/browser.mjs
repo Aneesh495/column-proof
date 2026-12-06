@@ -118,7 +118,7 @@ try {
     await page.keyboard.press('Escape');
   });
   await capture('cancel a worker and recover with a bounded reply', async () => {
-    await importMoves(page, '4433');
+    await importMoves(page, '4');
     await page.locator('#analyze').click();
     await expectText(page, '#analysis-status', 'Searching');
     await page.locator('#analyze').click();

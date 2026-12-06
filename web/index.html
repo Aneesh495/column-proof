@@ -95,7 +95,7 @@
       <form method="dialog"><button aria-label="Close" class="close">×</button></form>
       <h2>How to play</h2>
       <p>Drop a piece into a column. The first player to connect four pieces in any direction wins. A full board without a winner is a draw. Ruby plays first.</p>
-      <p>Use the number keys 1–7, or focus a column and use the arrow keys and Enter. Ignore turns you don’t want to play by using replay mode.</p>
+      <p>Use the number keys 1–7, or focus a column and use the arrow keys and Enter. Use the replay controls to review positions and start new branches.</p>
       <p>Analysis reports the side to move. A bounded result shows what the engine could prove within this device’s search budget.</p>
     </div>
   </dialog>
@@ -115,6 +115,7 @@
     <div class="window proof-window">
       <form method="dialog"><button aria-label="Close" class="close">×</button></form>
       <h2>Step through a proof</h2>
+      <div id="proof-bounds" class="analysis-actions"></div>
       <p id="proof-summary"></p>
       <div id="proof-grid" role="img" class="proof-grid"></div>
       <p id="proof-position" class="mono"></p>
