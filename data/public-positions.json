@@ -1,0 +1,495 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "suite": "easy_begin",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_easy_begin.json",
+      "sha256": "00c16e293cf1c872688944152a26df070877477a7b08b9a1069941b42bd95a74",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "17516442226766",
+          "score": 8,
+          "analysis": [
+            -3,
+            3,
+            3,
+            4,
+            8,
+            3,
+            4
+          ]
+        },
+        {
+          "row": 60,
+          "sequence": "3637124766",
+          "score": 10,
+          "analysis": [
+            2,
+            10,
+            10,
+            10,
+            1,
+            4,
+            2
+          ]
+        },
+        {
+          "row": 174,
+          "sequence": "137324747",
+          "score": 12,
+          "analysis": [
+            -16,
+            -16,
+            -16,
+            -16,
+            -16,
+            -16,
+            12
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "5224647753",
+          "score": -10,
+          "analysis": [
+            -10,
+            -16,
+            -16,
+            -16,
+            -16,
+            -16,
+            -16
+          ]
+        },
+        {
+          "row": 618,
+          "sequence": "357775342714",
+          "score": -13,
+          "analysis": [
+            -14,
+            -14,
+            -13,
+            -14,
+            -14,
+            -15,
+            -14
+          ]
+        },
+        {
+          "row": 942,
+          "sequence": "31152761374542",
+          "score": 11,
+          "analysis": [
+            8,
+            11,
+            11,
+            11,
+            3,
+            -2,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "suite": "easy_end",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_easy_end.json",
+      "sha256": "f0e913d8ea0c476f16de81b5e42f303f12419eb3fae24176c12450572dfa48db",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "562154564361751726662253737734213275114",
+          "score": 0,
+          "analysis": [
+            null,
+            null,
+            -1,
+            0,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "row": 60,
+          "sequence": "75671334317317336771215665546",
+          "score": -4,
+          "analysis": [
+            -6,
+            -6,
+            null,
+            -4,
+            -6,
+            -6,
+            null
+          ]
+        },
+        {
+          "row": 174,
+          "sequence": "1222376543225523156773766436775346541144",
+          "score": 0,
+          "analysis": [
+            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "311125152367631362215754752676",
+          "score": 2,
+          "analysis": [
+            null,
+            -6,
+            2,
+            -6,
+            -6,
+            -6,
+            -6
+          ]
+        },
+        {
+          "row": 618,
+          "sequence": "4324257672451321612276661161553437354573",
+          "score": 0,
+          "analysis": [
+            null,
+            null,
+            null,
+            0,
+            null,
+            null,
+            -1
+          ]
+        },
+        {
+          "row": 942,
+          "sequence": "473547555275143137115112474376432663262",
+          "score": 0,
+          "analysis": [
+            null,
+            0,
+            null,
+            null,
+            null,
+            -1,
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "suite": "easy_middle",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_easy_middle.json",
+      "sha256": "72b673c7c1651f4d70732970e865a97e3e687419de99128904f0c727e32606bd",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "3455565261655364217",
+          "score": -10,
+          "analysis": [
+            -11,
+            -11,
+            -11,
+            -11,
+            null,
+            -10,
+            -11
+          ]
+        },
+        {
+          "row": 60,
+          "sequence": "72276133256716235275764",
+          "score": 7,
+          "analysis": [
+            -2,
+            -2,
+            7,
+            7,
+            -2,
+            6,
+            -2
+          ]
+        },
+        {
+          "row": 174,
+          "sequence": "4666145433446767141256217",
+          "score": 8,
+          "analysis": [
+            -8,
+            -8,
+            8,
+            null,
+            -8,
+            null,
+            -8
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "5367372637237146",
+          "score": 12,
+          "analysis": [
+            -11,
+            11,
+            -11,
+            12,
+            10,
+            -11,
+            -11
+          ]
+        },
+        {
+          "row": 618,
+          "sequence": "217347332642415271341",
+          "score": -4,
+          "analysis": [
+            -10,
+            -10,
+            -10,
+            -10,
+            -4,
+            -10,
+            -10
+          ]
+        },
+        {
+          "row": 942,
+          "sequence": "613774314641666673117",
+          "score": -8,
+          "analysis": [
+            -10,
+            -10,
+            -10,
+            -10,
+            -10,
+            null,
+            -8
+          ]
+        }
+      ]
+    },
+    {
+      "suite": "hard_begin",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_hard_begin.json",
+      "sha256": "880f86f4e95ab93f7b1befe81cd6e0bb05c4443a17be3bb1c33844afc59d7a11",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "54431",
+          "score": 0,
+          "analysis": [
+            -5,
+            -7,
+            -4,
+            0,
+            -2,
+            -5,
+            -5
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "37351662",
+          "score": 3,
+          "analysis": [
+            -17,
+            -17,
+            -17,
+            3,
+            -17,
+            -17,
+            -17
+          ]
+        }
+      ]
+    },
+    {
+      "suite": "medium_end",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_medium_end.json",
+      "sha256": "f1237cb9d5b86528313029e03fee87b2e9321ac5225f50de8a276c5c3cbfe1db",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "4642332434166445",
+          "score": -2,
+          "analysis": [
+            -11,
+            -11,
+            -2,
+            null,
+            -12,
+            -11,
+            -11
+          ]
+        },
+        {
+          "row": 60,
+          "sequence": "24156146661463644533",
+          "score": -2,
+          "analysis": [
+            -10,
+            -10,
+            -10,
+            -10,
+            -2,
+            null,
+            -8
+          ]
+        },
+        {
+          "row": 174,
+          "sequence": "135513243273611121364",
+          "score": -1,
+          "analysis": [
+            null,
+            -1,
+            -10,
+            -10,
+            -10,
+            -10,
+            -10
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "652324646671462",
+          "score": 5,
+          "analysis": [
+            -13,
+            5,
+            -13,
+            -13,
+            -13,
+            -13,
+            -13
+          ]
+        },
+        {
+          "row": 618,
+          "sequence": "4343312376337467",
+          "score": -3,
+          "analysis": [
+            -5,
+            -5,
+            null,
+            -3,
+            -13,
+            -5,
+            -5
+          ]
+        },
+        {
+          "row": 942,
+          "sequence": "24237627427356613",
+          "score": -1,
+          "analysis": [
+            -2,
+            -4,
+            -3,
+            -1,
+            -8,
+            -3,
+            -4
+          ]
+        }
+      ]
+    },
+    {
+      "suite": "medium_middle",
+      "source": "https://raw.githubusercontent.com/Pietot/Gonnect-4/4e318d640f8acac3be1b3d1cc9b137eaf293bad6/data/test_medium_middle.json",
+      "sha256": "8a64139644b9ac629000eb1ad3f3ef840bdd890f99454e185913c39f27688e0c",
+      "rows": [
+        {
+          "row": 8,
+          "sequence": "23156612526",
+          "score": 4,
+          "analysis": [
+            -1,
+            4,
+            2,
+            -1,
+            4,
+            0,
+            -1
+          ]
+        },
+        {
+          "row": 60,
+          "sequence": "6354232171361",
+          "score": 2,
+          "analysis": [
+            -2,
+            2,
+            -2,
+            2,
+            -1,
+            0,
+            -2
+          ]
+        },
+        {
+          "row": 174,
+          "sequence": "766771214364",
+          "score": 4,
+          "analysis": [
+            3,
+            -2,
+            2,
+            4,
+            -2,
+            4,
+            -10
+          ]
+        },
+        {
+          "row": 315,
+          "sequence": "711655122272",
+          "score": -3,
+          "analysis": [
+            -4,
+            -10,
+            -7,
+            -4,
+            -3,
+            -4,
+            -4
+          ]
+        },
+        {
+          "row": 618,
+          "sequence": "6173467",
+          "score": -4,
+          "analysis": [
+            -17,
+            -17,
+            -17,
+            -17,
+            -4,
+            -17,
+            -17
+          ]
+        },
+        {
+          "row": 942,
+          "sequence": "54527513766154",
+          "score": 0,
+          "analysis": [
+            -12,
+            -12,
+            -12,
+            -2,
+            -12,
+            -14,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}
