@@ -1,1 +1,57 @@
-{"schema":1,"entries":{}}
+{
+  "schema": 1,
+  "entries": {
+    "": {
+      "status": "exact",
+      "lo": 2,
+      "hi": 2,
+      "candidate": 4,
+      "optimal": 8,
+      "stopped": false,
+      "alternatives": [
+        {
+          "column": 1,
+          "lower": -3,
+          "upper": -3,
+          "proved": false
+        },
+        {
+          "column": 2,
+          "lower": -1,
+          "upper": -1,
+          "proved": false
+        },
+        {
+          "column": 3,
+          "lower": 0,
+          "upper": 0,
+          "proved": false
+        },
+        {
+          "column": 4,
+          "lower": 2,
+          "upper": 2,
+          "proved": true
+        },
+        {
+          "column": 5,
+          "lower": 0,
+          "upper": 0,
+          "proved": false
+        },
+        {
+          "column": 6,
+          "lower": -1,
+          "upper": -1,
+          "proved": false
+        },
+        {
+          "column": 7,
+          "lower": -3,
+          "upper": -3,
+          "proved": false
+        }
+      ]
+    }
+  }
+}
