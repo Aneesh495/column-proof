@@ -1,10 +1,18 @@
-const runtime = fetch(new URL('./solver.wasm', import.meta.url))
-  .then(response => {
-    if (!response.ok) throw new Error('The solver file is unavailable.');
-    return response.arrayBuffer();
-  })
-  .then(bytes => WebAssembly.instantiate(bytes, { env: { clock_ms: () => performance.now() } }))
-  .then(({ instance }) => instance.exports);
+let runtime;
+function loadEngine() {
+  runtime ??= fetch(new URL('./solver.wasm', import.meta.url))
+    .then(response => {
+      if (!response.ok) throw new Error('The solver file is unavailable.');
+      return response.arrayBuffer();
+    })
+    .then(bytes => WebAssembly.instantiate(bytes, { env: { clock_ms: () => performance.now() } }))
+    .then(({ instance }) => instance.exports)
+    .catch(error => {
+      runtime = undefined;
+      throw error;
+    });
+  return runtime;
+}
 
 const opening = fetch(new URL('./opening.json', import.meta.url))
   .then(response => response.ok ? response.json() : null)
@@ -24,7 +32,7 @@ self.addEventListener('message', async event => {
       self.postMessage({ id, answer: { ...lookup, provenance: 'verified-opening', nodes: 0, hits: 0, time: 0 } });
       return;
     }
-    const mod = await runtime;
+    const mod = await loadEngine();
     const buffer = new Uint8Array(mod.memory.buffer);
     buffer.set(new TextEncoder().encode(moves), mod.input());
     const pointer = mod.evaluate(moves.length, ...budget[profile]);

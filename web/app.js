@@ -13,6 +13,7 @@ let worker;
 let nonce = 0;
 let focusColumn = 3;
 let proof;
+const proofCache = new Map();
 let proofTrail = [];
 let preferredBranch = new Map();
 
@@ -226,7 +227,7 @@ function renderAnalysis() {
   const proved = candidate && (analysis.optimal & (1 << (candidate - 1)));
   const result = analysis.lo === analysis.hi ? fmt(analysis.lo) : `${fmt(analysis.lo)} to ${fmt(analysis.hi)}`;
   const recommendation = candidate ? ` ${proved ? 'Optimal' : 'Candidate'} column ${candidate}.` : '';
-  const latency = analysis.nodes ? ` · ${analysis.time < 1000 ? '<1' : Math.round(analysis.time / 1000)} ms` : '';
+  const latency = analysis.nodes ? ` · ${analysis.time < 1000 ? '<1' : Math.round(analysis.time / 1000)}\u00a0ms` : '';
   text.textContent = `${result}.${recommendation} ${origin}${latency}.`;
   if (!analysis.alternatives.length) return;
   alternatives.hidden = false;
@@ -435,16 +436,21 @@ function renderProof() {
 }
 
 byId('proof-button').addEventListener('click', async () => {
+  const requested = game.cursor;
+  const path = requested.length <= 1 ? './opening-proof.json' : './proof.json';
   try {
-    if (!proof) {
-      const response = await fetch('./proof.json');
-      if (!response.ok) throw new Error('The sample proof is unavailable.');
-      proof = await response.json();
+    if (!proofCache.has(path)) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error('The proof is unavailable.');
+      proofCache.set(path, await response.json());
     }
-    const id = proof.roots.find(root => proof.claims[root].moves === game.cursor) ?? proof.roots[0];
-    proofTrail = [id];
-    const shown = proof.claims[id].moves;
-    const tabs = proof.roots.filter(root => proof.claims[root].moves === shown).map(root => {
+    if (requested !== game.cursor || byId('proof-dialog').open) return;
+    proof = proofCache.get(path);
+    const exact = proof.positions.find(position => position.moves === requested);
+    const shown = exact ?? proof.positions[0];
+    byId('proof-title').textContent = exact ? 'Position proof' : 'Example proof';
+    proofTrail = [shown.lower];
+    const tabs = [shown.lower, shown.upper].map(root => {
       const tab = document.createElement('button');
       tab.className = 'button secondary';
       tab.textContent = proof.claims[root].holds ? 'Lower bound' : 'Upper bound';
