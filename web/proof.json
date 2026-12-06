@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "claims": [
+    {
+      "moves": "7663722372177157133642212515",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        1
+      ]
+    },
+    {
+      "moves": "76637223721771571336422125156",
+      "threshold": -1,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        2,
+        4,
+        6,
+        8,
+        10
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251561",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        3
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515613",
+      "threshold": -1,
+      "holds": false,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "766372237217715713364221251563",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        5
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515631",
+      "threshold": -1,
+      "holds": false,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "766372237217715713364221251564",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        7
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515644",
+      "threshold": -1,
+      "holds": false,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "766372237217715713364221251565",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        9
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515655",
+      "threshold": -1,
+      "holds": false,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "766372237217715713364221251566",
+      "threshold": 2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        11
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515661",
+      "threshold": -1,
+      "holds": false,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        13,
+        19,
+        25,
+        31,
+        37
+      ]
+    },
+    {
+      "moves": "76637223721771571336422125151",
+      "threshold": -2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        14
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251515",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515153",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515154",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515155",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515156",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "76637223721771571336422125153",
+      "threshold": -2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        20
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251531",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        21,
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515313",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515314",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515315",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515316",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "76637223721771571336422125154",
+      "threshold": -2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        26
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251541",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        27,
+        28,
+        29,
+        30
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515413",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515414",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515415",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515416",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "76637223721771571336422125155",
+      "threshold": -2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        32
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251551",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        33,
+        34,
+        35,
+        36
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515513",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515514",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515515",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515516",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "76637223721771571336422125156",
+      "threshold": -2,
+      "holds": true,
+      "rule": "branch",
+      "children": [
+        38
+      ]
+    },
+    {
+      "moves": "766372237217715713364221251561",
+      "threshold": 3,
+      "holds": false,
+      "rule": "branch",
+      "children": [
+        39,
+        40,
+        41,
+        42
+      ]
+    },
+    {
+      "moves": "7663722372177157133642212515613",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515614",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515615",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    },
+    {
+      "moves": "7663722372177157133642212515616",
+      "threshold": -2,
+      "holds": true,
+      "rule": "scalar",
+      "children": []
+    }
+  ],
+  "roots": [
+    0,
+    12
+  ],
+  "positions": [
+    {
+      "moves": "7663722372177157133642212515",
+      "score": 2,
+      "lower": 0,
+      "upper": 12
+    }
+  ],
+  "book": []
+}

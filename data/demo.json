@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "moves": "7663722372177157133642212515",
+  "expected": {
+    "score": 2,
+    "wdl": "win",
+    "distance": 13,
+    "optimal": [
+      6
+    ]
+  },
+  "generator": {
+    "seed": 4503335,
+    "selection": "28 plies, non-immediate win, unique optimal column"
+  }
+}
