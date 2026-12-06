@@ -35,9 +35,9 @@ U64 threat(U64 color) {
         U64 east = color << step;
         U64 west = color >> step;
         U64 inner = east & west;
-        U64 outer = (east & (east << step)) | (west & (west >> step));
         result |= (inner & ((east << step) | (west >> step))) |
-                  (outer & ((east << (2 * step)) | (west >> (2 * step))));
+                  (east & (east << step) & (east << (2 * step))) |
+                  (west & (west >> step) & (west >> (2 * step)));
     }
     return result & tiles;
 }
