@@ -128,7 +128,8 @@ static void query(Search& search, const Options& options, const std::string& mov
         std::cout << c + 1;
         comma = true;
     }
-    std::cout << "],\"alternatives_complete\":" << (enumerated ? "true" : "false")
+    std::cout << "],\"candidate_proved\":" << (result.optimal ? "true" : "false")
+              << ",\"alternatives_complete\":" << (enumerated ? "true" : "false")
               << ",\"movescores\":[";
     comma = false;
     for (int c = 0; c < columns; ++c) {

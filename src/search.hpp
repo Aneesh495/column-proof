@@ -56,6 +56,11 @@ struct Search {
         interrupted = false;
     }
 
+    bool childAtLeast(Board board, int threshold) {
+        if (Board::aligned(board.other())) return board.ply - decisive >= threshold;
+        return atLeast(board, threshold);
+    }
+
     bool atLeast(Board board, int threshold) {
         if (nodes == limit || ((nodes & 4095) == 0 && stop && stop(context))) {
             interrupted = true;
@@ -191,24 +196,37 @@ inline Analysis analyze(Search& engine, Board board, bool alternatives) {
         if (drop) result.legal |= 1u << col;
     }
     result.root = engine.value(board);
-    if (engine.interrupted || !drops || !alternatives) return result;
+    if (engine.interrupted || !drops) return result;
 
-    int best = -1;
-    int bestLower = -64;
+    // Find a proved candidate before spending time on the other columns.
+    int queue[columns];
+    int size = 0;
+    queue[size++] = result.best;
     for (int col : preference) {
+        if (col != result.best && (result.legal & (1u << col))) queue[size++] = col;
+    }
+    for (int i = 0; i < size; ++i) {
+        int col = queue[i];
+        Board child = board.after(drops & Board::column(col));
+        const bool worse = engine.childAtLeast(child, 1 - result.root.lower);
+        if (engine.interrupted) return result;
+        if (worse) continue;
+        result.optimal = 1u << col;
+        result.best = col;
+        result.moves[col] = result.root;
+        break;
+    }
+    if (!alternatives) return result;
+    for (int i = 0; i < size; ++i) {
+        const int col = queue[i];
+        if (result.optimal & (1u << col)) continue;
         const Bits drop = drops & Board::column(col);
-        if (!drop) continue;
         Interval child = engine.value(board.after(drop));
         auto& range = result.moves[col];
         range = {-child.upper, -child.lower};
-        if (range.lower > bestLower) {
-            bestLower = range.lower;
-            best = col;
-        }
         if (range.lower == result.root.lower) result.optimal |= 1u << col;
         if (engine.interrupted) break;
     }
-    if (best >= 0) result.best = best;
     return result;
 }
 
