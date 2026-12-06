@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core';
 
 const base = new URL('../', import.meta.url);
 const fixture = JSON.parse(await readFile(new URL('data/demo.json', base), 'utf8'));
+const opening = JSON.parse(await readFile(new URL('build/site/opening.json', base), 'utf8')).entries;
 const directory = process.argv[2] || '.evidence/browser';
 const browsers = [
   process.env.CHROME_BIN,
@@ -42,6 +43,41 @@ async function importMoves(page, value) {
 
 async function noOverflow(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+}
+
+async function measureMobileBudget(page, context) {
+  const session = await context.newCDPSession(page);
+  const cases = [{ moves: '2', score: 1 }, { moves: fixture.moves, score: 2 }, { moves: '44', score: 2 }];
+  const samples = [];
+  for (const rate of [1, 4]) {
+    await session.send('Emulation.setCPUThrottlingRate', { rate });
+    for (const profile of ['solver', 'analysis']) {
+      const rows = await page.evaluate(async ({ cases, profile }) => {
+        const engine = new Worker('./engine.js', { type: 'module' });
+        const rows = [];
+        try {
+          for (const { moves } of cases) {
+            const start = performance.now();
+            const answer = await new Promise((resolve, reject) => {
+              engine.onmessage = event => event.data.error ? reject(new Error(event.data.error)) : resolve(event.data.answer);
+              engine.onerror = reject;
+              engine.postMessage({ id: rows.length + 1, profile, moves });
+            });
+            rows.push({ moves, elapsed_ms: performance.now() - start, answer });
+          }
+          return rows;
+        } finally {
+          engine.terminate();
+        }
+      }, { cases, profile });
+      for (const [i, row] of rows.entries()) {
+        assert(row.answer.lo <= cases[i].score && row.answer.hi >= cases[i].score);
+        samples.push({ rate, profile, ...row });
+      }
+    }
+  }
+  await session.detach();
+  return { environment: 'Chrome mobile emulation', viewport: [390, 844], samples };
 }
 
 try {
@@ -86,7 +122,7 @@ try {
     await page.reload();
     assert.equal(await page.locator('#branches button').count(), 2);
   });
-  await capture('play second against the certified opening move', async () => {
+  await capture('play second and inspect every certified opening reply', async () => {
     await page.locator('#level').selectOption('solver');
     await page.locator('#amber').click();
     await page.locator('#new-button').click();
@@ -95,6 +131,19 @@ try {
     assert.equal(await page.locator('.column[data-column="4"] .first').count(), 1);
     await page.keyboard.press('3');
     await expectText(page, '#move-count', 'Move 3');
+    for (const moves of '1234567') {
+      assert(opening[moves], `Missing certificate for first drop ${moves}`);
+      await importMoves(page, moves);
+      await page.locator('#analyze').click();
+      await expectText(page, '#analysis-status', 'Exact value');
+      await expectText(page, '#analysis-text', `Optimal column ${opening[moves].candidate}`);
+      await expectText(page, '#analysis-text', 'Opening certificate');
+    }
+    await page.locator('#proof-button').click();
+    await expectText(page, '#proof-position', '7');
+    await page.getByRole('button', { name: `Column ${opening['7'].candidate}`, exact: true }).click();
+    await expectText(page, '#proof-position', `7${opening['7'].candidate}`);
+    await page.keyboard.press('Escape');
   });
   await capture('reject a post-terminal move and recover', async () => {
     await importMoves(page, '12121212');
@@ -118,7 +167,7 @@ try {
     await page.keyboard.press('Escape');
   });
   await capture('cancel a worker and recover with a bounded reply', async () => {
-    await importMoves(page, '4');
+    await importMoves(page, '44');
     await page.locator('#analyze').click();
     await expectText(page, '#analysis-status', 'Searching');
     await page.locator('#analyze').click();
@@ -148,6 +197,8 @@ try {
     await noOverflow(mobile);
     await mobile.screenshot({ path: `${directory}/mobile.png`, fullPage: true });
   });
+  const mobileBudget = await measureMobileBudget(mobile, phone);
+  await writeFile(`${directory}/mobile-budget.json`, JSON.stringify(mobileBudget, null, 2) + '\n');
   assert.deepEqual(errors, []);
   await writeFile(`${directory}/browser.json`, JSON.stringify({
     schema: 1, passed: true, engine: browser.version(), platform: process.platform, arch: process.arch,

@@ -11,7 +11,7 @@ from proof import write
 
 def benchmark():
     fixture = json.loads((ROOT / 'data/demo.json').read_bytes())['moves']
-    sample = [fixture, '1212121', '4']
+    sample = [fixture, '1212121', '44']
     cold = []
     for moves in sample:
         started = perf_counter()

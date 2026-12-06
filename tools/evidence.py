@@ -24,7 +24,7 @@ MAX_TOTAL = 150_000_000
 FAST_JOBS = ('small', 'arena', 'holdout', 'benchmark', 'proof', 'browser', 'demo')
 FULL_JOBS = FAST_JOBS + ('opening-native', 'opening-check')
 INPUTS = ('data/workload.json', 'data/public-positions.json', 'data/demo.json',
-          'web/proof.json', 'data/opening-proof.json', 'web/opening.json')
+          'web/proof.json', 'data/opening-proof.json', 'data/opening-replies.json', 'web/opening.json')
 
 
 def git(*args):
@@ -206,7 +206,8 @@ def verify_holdout(directory, profile):
 def verify_opening(directory):
     original = json_file(directory / 'opening-native.json')
     certificate = json_file(ROOT / 'data/opening-proof.json')
-    invariant(proof.opening_certificate(original) == certificate, 'native opening certificate differs from frozen source')
+    replies = json_file(ROOT / 'data/opening-replies.json')
+    invariant(proof.opening_certificate(original, replies) == certificate, 'native opening certificate differs from frozen source')
     installed = json_file(ROOT / 'web/opening.json')
     invariant(installed == proof.browser_book(certificate), 'compiled opening table differs from verified certificate')
     official = json_file(ROOT / 'data/pons-opening.json')
@@ -219,13 +220,39 @@ def verify_opening(directory):
     for row in certificate['claims']:
         if row['rule'] != 'search':
             continue
-        moves = min(row['moves'], row['moves'].translate(arena.MIRROR))
-        goal = 1 - row['threshold']
-        expected = not row['holds']
+        (moves, goal), expected = proof.absolute_claim(row)
         supported = any(history == moves and verdict == expected and (bound >= goal if expected else bound <= goal)
                         for (history, bound), verdict in claims.items())
         invariant(supported, 'missing independent opening frontier')
     return len(claims)
+
+
+def verify_mobile_budget(directory, fixture):
+    report = json_file(directory / 'browser/mobile-budget.json')
+    invariant(report['environment'] == 'Chrome mobile emulation' and report['viewport'] == [390, 844],
+              'incorrect mobile benchmark environment')
+    cases = [('2', 1), (fixture, 2), ('44', 2)]
+    book = json_file(ROOT / 'web/opening.json')['entries']
+    invariant(book['2']['lo'] == 1 and book['4']['candidate'] == 4 and book['4']['lo'] == -2,
+              'mobile benchmark positions have different certified scores')
+    expected = [(rate, profile, moves, score) for rate in (1, 4)
+                for profile in ('solver', 'analysis') for moves, score in cases]
+    invariant(len(report['samples']) == len(expected), 'incorrect mobile benchmark denominator')
+    for (rate, profile, moves, score), row in zip(expected, report['samples'], strict=True):
+        invariant((row['rate'], row['profile'], row['moves']) == (rate, profile, moves),
+                  'mobile benchmark input mismatch')
+        answer = row['answer']
+        invariant(answer['lo'] <= score <= answer['hi'] and
+                  answer['status'] == ('exact' if answer['lo'] == answer['hi'] else 'bounded') and
+                  row['elapsed_ms'] >= 0 and 0 <= answer['nodes'] <= (4_600_000 if profile == 'solver' else 7_200_000),
+                  'incorrect mobile result or node budget')
+        if moves == '2':
+            invariant(answer['provenance'] == 'verified-opening' and answer['candidate'] == book[moves]['candidate'] and
+                      answer['lo'] == score and answer['hi'] == score, 'cached mobile opening result mismatch')
+        if moves == fixture:
+            invariant(answer['candidate'] == 6 and answer['lo'] == score and answer['hi'] == score,
+                      'mobile midgame recommendation mismatch')
+    return len(expected)
 
 
 def verify(directory, replay_browser=False, deep=False):
@@ -257,6 +284,7 @@ def verify(directory, replay_browser=False, deep=False):
               all(row['pass'] for row in browser['steps']) and not browser.get('errors'), 'missing browser coverage')
     for name in ('desktop.png', 'mobile.png'):
         invariant((directory / 'browser' / name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), 'invalid browser capture')
+    mobile_queries = verify_mobile_budget(directory, expected['moves'])
     bench = json_file(directory / 'benchmark.json')
     invariant(bench['native']['cache_bytes'] == 8 << 22 and len(bench['native']['cold']) == 3 and
               len(bench['native']['warm_pairs']) == 6 and len(bench['wasm']['cold']) == len(bench['wasm']['warm']) == 3,
@@ -276,7 +304,7 @@ def verify(directory, replay_browser=False, deep=False):
             invariant([step['label'] for step in captured['steps']] == [step['label'] for step in browser['steps']],
                       'browser replay step mismatch')
     return {'source': meta['source'], 'profile': profile, 'scalar_positions': counts, 'independent_queries': checked,
-            'opening_frontiers': frontier, 'browser_steps': 8, 'passed': True}
+            'opening_frontiers': frontier, 'browser_steps': 8, 'mobile_queries': mobile_queries, 'passed': True}
 
 
 def main():
