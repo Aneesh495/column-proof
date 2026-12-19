@@ -174,7 +174,10 @@ int main(int argc, char** argv) {
         ThresholdChecker engine(static_cast<unsigned>(bits));
         std::string history;
         std::string goal;
-        while (std::cin >> history >> goal) {
+        while (std::cin >> history) {
+            // A history without its threshold is a truncated record, not the end of input.
+            if (!(std::cin >> goal))
+                throw std::runtime_error("incomplete record: history without a threshold");
             int threshold = integer(goal);
             if (threshold < -43 || threshold > 43 || history.size() > 42)
                 throw std::runtime_error("claim out of range");
@@ -183,6 +186,9 @@ int main(int argc, char** argv) {
             auto us = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
             std::cout << result << ' ' << engine.nodes << ' ' << us << std::endl;
         }
+        // A failed history read is only acceptable at end of input; anything else is leftover text.
+        if (!std::cin.eof())
+            throw std::runtime_error("unreadable input");
     } catch (const std::exception& e) {
         std::cerr << "columnproof-check: " << e.what() << '\n';
         return 2;
