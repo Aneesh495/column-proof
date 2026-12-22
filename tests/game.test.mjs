@@ -34,3 +34,15 @@ test('terminal and mate distances use absolute winning ply', () => {
   assert.equal(scoreText(-36, 7), 'Loss');
   assert.equal(scoreText(0, 42), 'Draw');
 });
+
+test('append accepts exactly one integer column and leaves invalid replay unchanged', () => {
+  const game = match();
+  for (const column of ['', '12', 12, [1, 2], '4', NaN, 0, 8, 1.5]) {
+    assert.throws(() => append(game, column), /single column/);
+    assert.deepEqual(game, match());
+  }
+  append(game, 4);
+  assert.equal(game.cursor, '4');
+  assert.deepEqual(game.nodes, ['', '4']);
+  assert.deepEqual(session(game), game);
+});
