@@ -74,6 +74,9 @@ export function textImport(input, side, level) {
 }
 
 export function append(game, col) {
+  if (!Number.isInteger(col) || col < 1 || col > WIDTH) {
+    throw new Error('Choose a single column from 1 to 7.');
+  }
   const next = game.cursor + String(col);
   inspect(next);
   if (!game.nodes.includes(next)) {
