@@ -38,6 +38,14 @@ struct Transpositions {
 
 using Stop = bool (*)(void*);
 
+// Drops that give the opponent no immediate alignment. Callers handle wins
+// for the side to move separately, because those end the game before a reply.
+inline Bits survivingDrops(Bits legal, Bits threats) {
+    const Bits forced = threats & legal;
+    if (forced & (forced - 1)) return 0;
+    return (forced ? forced : legal) & ~(threats >> 1);
+}
+
 struct Search {
     Transpositions cache;
     Bits nodes = 0;
@@ -75,10 +83,7 @@ struct Search {
 
         // A surviving drop postpones the earliest loss by two more plies.
         Bits threats = Board::gaps(them, board.used);
-        Bits forced = threats & legal;
-        Bits candidates = forced ? forced : legal;
-        if (forced & (forced - 1)) candidates = 0;
-        candidates &= ~(threats >> 1);
+        Bits candidates = survivingDrops(legal, threats);
         if (!candidates) return threshold <= -(capacity - board.ply - 1);
 
         // With immediate wins ruled out, the first possible win is three plies

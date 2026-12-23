@@ -40,6 +40,23 @@ make verify-proof
 
 For the 28-ply example, column **6** is the only optimal drop. The side to move can force a win in **13 plies**. The exact scores by legal column are **1: −11**, **3: −11**, **4: −13**, **5: −11**, and **6: +2**. The score is tied to the game's absolute terminal ply. [Game rules and scores](docs/rules.md)
 
+To inspect tactics without allocating a search cache or running minimax:
+
+```sh
+build/columnproof tactics 121212
+printf '%s\n' 121212 767676 | build/columnproof tactics-batch
+```
+
+The JSON lists legal columns, immediate winning columns, and `non_losing`
+columns (a win now or a move that leaves no immediate winning reply). This
+is a one-reply safety check, **not** a proof of an eventual win or draw.
+Terminal positions return empty lists. Batch mode accepts one history per
+line and reports invalid histories independently. The native search uses the
+same survival-mask helper after ruling out an immediate win.
+The standard Python suite compares this diagnostic against independently
+simulated scalar drops on a deterministic reachable-position corpus, including
+mirrors, terminal positions and forced immediate losses.
+
 ## Build and verify
 
 A C++20 compiler, a Clang compiler with WebAssembly target support, LLD, GNU Make, Python 3.11 or later, and Node 22 or later are the supported source-build tools. Graphviz checks documentation. Browser tests use Chrome or Chromium and can take an explicit `CHROME_BIN`.
