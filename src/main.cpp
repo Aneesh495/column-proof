@@ -22,6 +22,7 @@ struct Options {
     Bits milliseconds = 30000;
     bool batch = false;
     bool valueOnly = false;
+    bool tactics = false;
 };
 
 static void interrupt(int) { cancelled = 1; }
@@ -51,10 +52,12 @@ static const char* reason(MoveError error) {
 static Options parse(int argc, char** argv) {
     Options options;
     if (argc > 1) options.command = argv[1];
-    if (options.command != "query" && options.command != "solve" && options.command != "batch") {
-        throw std::invalid_argument("use solve, query, or batch");
+    if (options.command != "query" && options.command != "solve" && options.command != "batch" &&
+        options.command != "tactics" && options.command != "tactics-batch") {
+        throw std::invalid_argument("use solve, query, batch, tactics, or tactics-batch");
     }
-    options.batch = options.command == "batch";
+    options.tactics = options.command == "tactics" || options.command == "tactics-batch";
+    options.batch = options.command == "batch" || options.command == "tactics-batch";
     bool movesSet = false;
     for (int i = 2; i < argc; ++i) {
         std::string_view arg = argv[i];
@@ -62,6 +65,9 @@ static Options parse(int argc, char** argv) {
             if (++i == argc) throw std::invalid_argument("missing option value");
             return argv[i];
         };
+        if (options.tactics && arg.starts_with("-")) {
+            throw std::invalid_argument("tactics needs no search options");
+        }
         if (arg == "--cache") {
             auto cache = number(value());
             if (cache < 12 || cache > 27) throw std::invalid_argument("cache exponent must be 12..27");
@@ -152,12 +158,47 @@ static void query(Search& search, const Options& options, const std::string& mov
     std::cout << "}\n";
 }
 
-static void batch(Search& search, const Options& options) {
+static void columnList(Bits mask) {
+    std::cout << '[';
+    bool comma = false;
+    for (int col = 0; col < columns; ++col) {
+        if (!(mask & Board::column(col))) continue;
+        if (comma) std::cout << ',';
+        std::cout << col + 1;
+        comma = true;
+    }
+    std::cout << ']';
+}
+
+static void tactics(const std::string& moves) {
+    Board board;
+    unsigned at;
+    const auto error = replay(board, moves.data(), static_cast<unsigned>(moves.size()), at);
+    if (error != MoveError::none) {
+        std::cout << "{\"error\":\"" << reason(error) << "\",\"ply\":" << at + 1 << "}\n";
+        return;
+    }
+    const bool terminal = board.terminal();
+    const Bits legal = terminal ? 0 : board.drops();
+    const Bits wins = legal & Board::gaps(board.turn, board.used);
+    const Bits safe = wins | survivingDrops(legal, Board::gaps(board.other(), board.used));
+    std::cout << "{\"moves\":\"" << moves << "\",\"terminal\":"
+              << (terminal ? "true" : "false") << ",\"legal\":";
+    columnList(legal);
+    std::cout << ",\"immediate_wins\":";
+    columnList(wins);
+    std::cout << ",\"non_losing\":";
+    columnList(safe);
+    std::cout << "}\n";
+}
+
+template <typename Handler>
+static void batch(Handler handle) {
     std::string line;
     line.reserve(capacity + 2);
     auto flush = [&] {
         if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.size() <= capacity) query(search, options, line);
+        if (line.size() <= capacity) handle(line);
         else std::cout << "{\"error\":\"history exceeds board capacity\"}\n";
         std::cout.flush();
         line.clear();
@@ -174,9 +215,14 @@ int main(int argc, char** argv) {
         auto options = parse(argc, argv);
         std::signal(SIGINT, interrupt);
         std::signal(SIGTERM, interrupt);
+        if (options.tactics) {
+            if (options.batch) batch(tactics);
+            else tactics(options.moves);
+            return 0;
+        }
         auto entries = std::make_unique<Bits[]>(1ull << options.cache);
         Search search{{entries.get(), options.cache}};
-        if (options.batch) batch(search, options);
+        if (options.batch) batch([&](const std::string& line) { query(search, options, line); });
         else query(search, options, options.moves);
     } catch (const std::exception& error) {
         std::cerr << "columnproof: " << error.what() << '\n';
