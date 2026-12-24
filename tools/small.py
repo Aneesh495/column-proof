@@ -13,7 +13,7 @@ def encode(board, rules):
     return masks
 
 
-def packed_solver(rules):
+def packed_solver(rules, mirror=False):
     stride = rules.height + 1
     feet = sum(1 << (stride * x) for x in range(rules.width))
     field = feet * ((1 << rules.height) - 1)
@@ -28,8 +28,13 @@ def packed_solver(rules):
                 return True
         return False
 
+    def reflect(bits):
+        mask=(1 << rules.height)-1
+        return sum(((bits >> (stride*x))&mask) << (stride*(rules.width-1-x))
+                   for x in range(rules.width))
+
     @lru_cache(maxsize=350_000)
-    def solve(us, them):
+    def cached(us, them):
         occupied = us | them
         ply = occupied.bit_count()
         if won(them):
@@ -44,12 +49,19 @@ def packed_solver(rules):
             answer = max(answer, -solve(them, us | bit))
         return answer
 
+    def solve(us,them):
+        if mirror:
+            us,them=min((us,them),(reflect(us),reflect(them)))
+        return cached(us,them)
+
+    solve.cache_info=cached.cache_info
     return solve
 
 
 def family(rules):
     scalar = oracle(rules)
     packed = packed_solver(rules)
+    mirrored = packed_solver(rules,mirror=True)
     visited = set()
     counts = {'states': 0, 'terminal': 0, 'win': 0, 'draw': 0, 'loss': 0}
 
@@ -63,13 +75,20 @@ def family(rules):
         counts['win' if score > 0 else 'loss' if score < 0 else 'draw'] += 1
         colors = encode(board, rules)
         assert score == packed(colors[ply % 2], colors[1 - ply % 2]), (board, score)
+        assert score == mirrored(colors[ply % 2],colors[1-ply % 2]), (board,score)
         assert score == packed(*encode(tuple(reversed(board)), rules)[::1 if ply % 2 == 0 else -1])
         if not terminal:
             for _, child, won in candidates(rules, board, ply):
                 visit(child, ply + 1, won)
 
     visit(rules.empty(), 0, False)
-    return {'rules': vars(rules), 'root': scalar(rules.empty(), 0), **counts}
+    orbit_count=len({min(board,board[::-1]) for board in visited})
+    self_mirrored=sum(board==board[::-1] for board in visited)
+    assert 2*orbit_count==len(visited)+self_mirrored
+    return {'rules':vars(rules),'root':scalar(rules.empty(),0),**counts,
+            'mirror_orbits':orbit_count,'self_mirrored':self_mirrored,
+            'ordinary_cache_entries':packed.cache_info().currsize,
+            'mirror_cache_entries':mirrored.cache_info().currsize}
 
 
 def main():
