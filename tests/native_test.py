@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 import subprocess
 import unittest
 
@@ -14,3 +16,18 @@ class NativeBatch(unittest.TestCase):
         self.assertEqual((first['wdl'], first['distance'], first['movescores']), ('draw', None, []))
         self.assertEqual((second['wdl'], second['distance'], second['movescores']), ('loss', 0, []))
         self.assertEqual(last['error'], 'history exceeds board capacity')
+
+    @unittest.skipUnless(os.name == "posix", "directory descriptor requires POSIX")
+    def test_batch_reports_input_read_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fd = os.open(directory, os.O_RDONLY)
+            try:
+                for command in ("batch", "tactics-batch"):
+                    with self.subTest(command=command):
+                        result = subprocess.run(["build/columnproof", command], stdin=fd,
+                                                capture_output=True, timeout=5)
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn(b"cannot read batch input", result.stderr)
+                        self.assertEqual(result.stdout, b"")
+            finally:
+                os.close(fd)

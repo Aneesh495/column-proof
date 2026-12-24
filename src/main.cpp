@@ -3,6 +3,7 @@
 #include <charconv>
 #include <chrono>
 #include <csignal>
+#include <cstdio>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -206,6 +207,9 @@ static void batch(Handler handle) {
     for (int ch; !cancelled && (ch = std::cin.get()) != EOF;) {
         if (ch == '\n') flush();
         else if (line.size() < capacity + 2) line.push_back(static_cast<char>(ch));
+    }
+    if (!cancelled && (std::cin.bad() || std::ferror(stdin))) {
+        throw std::runtime_error("cannot read batch input");
     }
     if (!cancelled && !line.empty()) flush();
 }
