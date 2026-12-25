@@ -89,3 +89,11 @@ the best terminal-distance score without changing that outcome. A winning
 player may take longer; a losing player may lose sooner. An incomplete
 search reports both fields as null, never implying a partial support list
 is complete. Terminal positions have empty lists.
+
+### Exact frontier multiplicity
+
+`build/columnproof frontier 6 [MOVES]` counts exact-depth legal histories and
+unique packed positions without mirror quotienting, with terminal counts and
+maximum histories per position. Terminal positions are not expanded. Depth is
+capped at six; the empty board has 117,649 histories but 16,422 positions at
+depth six. These are combinatorial counts, not estimates of search speed.
