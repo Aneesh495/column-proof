@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 using namespace columnproof;
 using Clock = std::chrono::steady_clock;
@@ -216,6 +217,53 @@ static void tactics(const std::string& moves) {
     std::cout << "}\n";
 }
 
+// Exact weighted breadth-first layers. The packed key is injective for
+// reachable positions; equal keys at the same ply have identical futures.
+static void frontier(int argc, char** argv) {
+    if (argc < 3 || argc > 4) throw std::invalid_argument("frontier DEPTH [MOVES]");
+    const Bits depth = number(argv[2]);
+    if (depth > 6) throw std::invalid_argument("frontier depth limit is 6");
+    const std::string moves = argc == 4 ? argv[3] : "";
+    Board root;
+    unsigned at;
+    const auto error = replay(root, moves.data(), static_cast<unsigned>(moves.size()), at);
+    if (error != MoveError::none) throw std::invalid_argument(reason(error));
+    struct Entry { Board board; Bits count = 0; };
+    std::unordered_map<Bits, Entry> layer;
+    layer.emplace(root.key(), Entry{root, 1});
+    std::cout << "{\"layers\":[";
+    for (Bits d = 0; d <= depth; ++d) {
+        Bits histories = 0, terminalHistories = 0, terminalPositions = 0, maximum = 0;
+        std::unordered_map<Bits, Entry> next;
+        for (const auto& [key, entry] : layer) {
+            (void)key;
+            histories += entry.count;
+            if (entry.count > maximum) maximum = entry.count;
+            if (entry.board.terminal()) {
+                terminalHistories += entry.count;
+                ++terminalPositions;
+                continue;
+            }
+            if (d == depth) continue;
+            Bits drops = entry.board.drops();
+            while (drops) {
+                const Bits drop = drops & (0ull - drops);
+                drops &= drops - 1;
+                const Board child = entry.board.after(drop);
+                auto [iter, inserted] = next.try_emplace(child.key(), Entry{child, 0});
+                (void)inserted;
+                iter->second.count += entry.count;
+            }
+        }
+        if (d) std::cout << ',';
+        std::cout << "{\"depth\":" << d << ",\"histories\":" << histories
+                  << ",\"positions\":" << layer.size() << ",\"terminal_histories\":" << terminalHistories
+                  << ",\"terminal_positions\":" << terminalPositions << ",\"max_multiplicity\":" << maximum << '}';
+        layer.swap(next);
+    }
+    std::cout << "]}\n";
+}
+
 template <typename Handler>
 static void batch(Handler handle) {
     std::string line;
@@ -239,6 +287,7 @@ static void batch(Handler handle) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::string_view(argv[1]) == "frontier") { frontier(argc, argv); return 0; }
         auto options = parse(argc, argv);
         std::signal(SIGINT, interrupt);
         std::signal(SIGTERM, interrupt);
