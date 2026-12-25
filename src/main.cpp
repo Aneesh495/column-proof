@@ -138,7 +138,30 @@ static void query(Search& search, const Options& options, const std::string& mov
         std::cout << c + 1;
         comma = true;
     }
-    std::cout << "],\"candidate_proved\":" << (result.optimal ? "true" : "false")
+    std::cout << "],\"outcome_optimal\":";
+    const bool complete_support = exact && enumerated;
+    const auto sign = [](int v) { return (v > 0) - (v < 0); };
+    const auto support = [&](bool tradeoff_only) {
+        if (!complete_support) {
+            std::cout << "null";
+            return;
+        }
+        std::cout << '[';
+        bool separator = false;
+        for (int c = 0; c < columns; ++c) {
+            if (!(result.legal & (1u << c))) continue;
+            const int v = result.moves[c].lower;
+            if (sign(v) != sign(score) || (tradeoff_only && v == score)) continue;
+            if (separator) std::cout << ',';
+            std::cout << c + 1;
+            separator = true;
+        }
+        std::cout << ']';
+    };
+    support(false);
+    std::cout << ",\"distance_tradeoffs\":";
+    support(true);
+    std::cout << ",\"candidate_proved\":" << (result.optimal ? "true" : "false")
               << ",\"alternatives_complete\":" << (enumerated ? "true" : "false")
               << ",\"movescores\":[";
     comma = false;
