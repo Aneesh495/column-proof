@@ -79,3 +79,13 @@ Collect acceptance in a clean checkout with a fresh evidence directory. The full
 The native search is defined for any valid standard witness. Searches honor the supplied node and time budget. Published coverage consists of exhaustive small-family checks, sampled standard queries, and an independently checked opening certificate. A time-bounded perfect-play guarantee for every legal 7 × 6 position remains open. [Evidence index](docs/evidence.md)
 
 [Architecture](docs/architecture.md) · [Rules](docs/rules.md) · [Reproduction](docs/reproduction.md) · [Runbook](docs/runbook.md) · [Sources](docs/sources.md)
+
+### Outcome-preserving alternatives
+
+When all legal move scores and the root are exact, native query and batch
+results include `outcome_optimal`, the columns preserving the best
+win/draw/loss outcome, and `distance_tradeoffs`, the subset that sacrifices
+the best terminal-distance score without changing that outcome. A winning
+player may take longer; a losing player may lose sooner. An incomplete
+search reports both fields as null, never implying a partial support list
+is complete. Terminal positions have empty lists.
