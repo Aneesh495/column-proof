@@ -25,6 +25,7 @@ struct Options {
     bool batch = false;
     bool valueOnly = false;
     bool tactics = false;
+    bool orbits = false;
 };
 
 static void interrupt(int) { cancelled = 1; }
@@ -55,11 +56,14 @@ static Options parse(int argc, char** argv) {
     Options options;
     if (argc > 1) options.command = argv[1];
     if (options.command != "query" && options.command != "solve" && options.command != "batch" &&
-        options.command != "tactics" && options.command != "tactics-batch") {
-        throw std::invalid_argument("use solve, query, batch, tactics, or tactics-batch");
+        options.command != "tactics" && options.command != "tactics-batch" &&
+        options.command != "orbits" && options.command != "orbits-batch") {
+        throw std::invalid_argument("use solve, query, batch, tactics, tactics-batch, orbits, or orbits-batch");
     }
     options.tactics = options.command == "tactics" || options.command == "tactics-batch";
-    options.batch = options.command == "batch" || options.command == "tactics-batch";
+    options.orbits = options.command == "orbits" || options.command == "orbits-batch";
+    options.batch = options.command == "batch" || options.command == "tactics-batch" ||
+        options.command == "orbits-batch";
     bool movesSet = false;
     for (int i = 2; i < argc; ++i) {
         std::string_view arg = argv[i];
@@ -67,8 +71,8 @@ static Options parse(int argc, char** argv) {
             if (++i == argc) throw std::invalid_argument("missing option value");
             return argv[i];
         };
-        if (options.tactics && arg.starts_with("-")) {
-            throw std::invalid_argument("tactics needs no search options");
+        if ((options.tactics || options.orbits) && arg.starts_with("-")) {
+            throw std::invalid_argument("diagnostic needs no search options");
         }
         if (arg == "--cache") {
             auto cache = number(value());
@@ -217,6 +221,48 @@ static void tactics(const std::string& moves) {
     std::cout << "}\n";
 }
 
+// Reflect a legal column only when the current colored position is fixed.
+// This is a diagnostic; the search and tactical policies are unchanged.
+static void actionOrbits(const std::string& moves) {
+    Board board;
+    unsigned at;
+    const auto error = replay(board, moves.data(), static_cast<unsigned>(moves.size()), at);
+    if (error != MoveError::none) {
+        std::cout << "{\"error\":\"" << reason(error) << "\",\"ply\":" << at + 1 << "}\n";
+        return;
+    }
+    const bool terminal = board.terminal();
+    const Bits legal = terminal ? 0 : board.drops();
+    const bool mirror = Board::reflect(board.used) == board.used &&
+                        Board::reflect(board.turn) == board.turn;
+    std::cout << "{\"moves\":\"" << moves << "\",\"terminal\":"
+              << (terminal ? "true" : "false") << ",\"stabilizer\":" << (mirror ? 2 : 1)
+              << ",\"legal\":";
+    columnList(legal);
+    std::cout << ",\"orbits\":[";
+    unsigned visited = 0;
+    int legalCount = 0;
+    bool comma = false;
+    for (int col = 0; col < columns; ++col) {
+        if (!(legal & Board::column(col))) continue;
+        ++legalCount;
+        if (visited & (1u << col)) continue;
+        if (comma) std::cout << ',';
+        std::cout << '[' << col + 1;
+        visited |= 1u << col;
+        const int partner = columns - 1 - col;
+        if (mirror && partner != col && (legal & Board::column(partner))) {
+            std::cout << ',' << partner + 1;
+            visited |= 1u << partner;
+        }
+        std::cout << ']';
+        comma = true;
+    }
+    std::cout << "],\"fixed_counts\":[" << legalCount;
+    if (mirror) std::cout << ',' << ((legal & Board::column(columns / 2)) ? 1 : 0);
+    std::cout << "]}\n";
+}
+
 // Exact weighted breadth-first layers. The packed key is injective for
 // reachable positions; equal keys at the same ply have identical futures.
 static void frontier(int argc, char** argv) {
@@ -294,6 +340,11 @@ int main(int argc, char** argv) {
         if (options.tactics) {
             if (options.batch) batch(tactics);
             else tactics(options.moves);
+            return 0;
+        }
+        if (options.orbits) {
+            if (options.batch) batch(actionOrbits);
+            else actionOrbits(options.moves);
             return 0;
         }
         auto entries = std::make_unique<Bits[]>(1ull << options.cache);
