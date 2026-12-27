@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "history.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -310,6 +311,31 @@ static void frontier(int argc, char** argv) {
     std::cout << "]}\n";
 }
 
+
+// Count distinct legal histories from the empty board to this exact
+// colored game position. Unlike frontier, the target is fixed.
+static void historyCount(const std::string& moves) {
+    if (moves.size() > HistoryCounter::max_ply) {
+        std::cout << "{\"error\":\"history count supports at most 20 plies\"}\n";
+        return;
+    }
+    Board target;
+    unsigned at;
+    const auto error = replay(target, moves.data(), static_cast<unsigned>(moves.size()), at);
+    if (error != MoveError::none) {
+        std::cout << "{\"error\":\"" << reason(error) << "\",\"ply\":" << at + 1 << "}\n";
+        return;
+    }
+    const auto result = HistoryCounter(target).summary();
+    std::cout << "{\"moves\":\"" << moves << "\",\"histories\":" << result.total
+              << ",\"first\":[";
+    for (int i = 0; i < columns; ++i) {
+        if (i) std::cout << ',';
+        std::cout << result.first[i];
+    }
+    std::cout << "],\"states\":" << result.states << "}\n";
+}
+
 template <typename Handler>
 static void batch(Handler handle) {
     std::string line;
@@ -334,6 +360,16 @@ static void batch(Handler handle) {
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::string_view(argv[1]) == "frontier") { frontier(argc, argv); return 0; }
+        if (argc > 1 && std::string_view(argv[1]) == "history-count") {
+            if (argc > 3) throw std::invalid_argument("history-count [MOVES]");
+            historyCount(argc == 3 ? argv[2] : "");
+            return 0;
+        }
+        if (argc > 1 && std::string_view(argv[1]) == "history-count-batch") {
+            if (argc != 2) throw std::invalid_argument("history-count-batch takes lines from stdin");
+            batch(historyCount);
+            return 0;
+        }
         auto options = parse(argc, argv);
         std::signal(SIGINT, interrupt);
         std::signal(SIGTERM, interrupt);

@@ -23,7 +23,7 @@ doctor:
 
 build: build/columnproof build/columnproof-check build/site/solver.wasm build/site/opening-proof.json $(patsubst web/%,build/site/%,$(WEB))
 
-build/columnproof: src/main.cpp src/board.hpp src/search.hpp
+build/columnproof: src/main.cpp src/board.hpp src/search.hpp src/history.hpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $(NATIVE) $< -o $@
 
