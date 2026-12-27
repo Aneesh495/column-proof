@@ -97,3 +97,9 @@ unique packed positions without mirror quotienting, with terminal counts and
 maximum histories per position. Terminal positions are not expanded. Depth is
 capped at six; the empty board has 117,649 histories but 16,422 positions at
 depth six. These are combinatorial counts, not estimates of search speed.
+
+### Exact legal history counts
+
+`build/columnproof history-count MOVES` counts all distinct legal histories that reach the same colored board as the supplied witness, rather than the number of possible future moves. It also returns the exact mass conditioned on each first column (seven entries). Batch mode accepts one witness per line. The empty witness has one history. The bound is 20 plies; earlier terminal positions are never expanded.
+
+For example, `152637754` is reachable by 432 legal histories, not the 720 color-compatible sequences that ignore early wins. The longer witness `12345671234567123456` has 452,581,632 legal histories. The dynamic counter keeps a memo per reachable colored prefix; it uses the packed board key only for prefixes of a single fixed target. The ordinary Python suite compares all 16,807 literal five-drop histories grouped into 4,263 exact positions and a separate scalar target oracle for larger and terminal examples. These are mathematical game-history counts, not an outcome solver.
