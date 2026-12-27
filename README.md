@@ -103,3 +103,17 @@ depth six. These are combinatorial counts, not estimates of search speed.
 `build/columnproof history-count MOVES` counts all distinct legal histories that reach the same colored board as the supplied witness, rather than the number of possible future moves. It also returns the exact mass conditioned on each first column (seven entries). Batch mode accepts one witness per line. The empty witness has one history. The bound is 20 plies; earlier terminal positions are never expanded.
 
 For example, `152637754` is reachable by 432 legal histories, not the 720 color-compatible sequences that ignore early wins. The longer witness `12345671234567123456` has 452,581,632 legal histories. The dynamic counter keeps a memo per reachable colored prefix; it uses the packed board key only for prefixes of a single fixed target. The ordinary Python suite compares all 16,807 literal five-drop histories grouped into 4,263 exact positions and a separate scalar target oracle for larger and terminal examples. These are mathematical game-history counts, not an outcome solver.
+
+### Exact history ordinals
+
+`build/columnproof history-unrank WITNESS ORDINAL` returns the zero-based
+lexicographic alternative legal history of the exact target; `history-rank
+WITNESS WORD` returns the inverse ordinal. Alternate histories differ in
+drop order but have identical colored boards, including terminal status.
+Invalid histories, absent ordinals and unsupported witness lengths fail
+with exit status 2 and no partial stdout. Independent scalar enumeration
+verifies every small rank and sampled terminal ranks, with a 452-million
+history class checked at its boundaries and midpoint. This is an exact
+mathematical game-history index, not a claim about optimal play.
+
+A [native history source kit](docs/history-source-kit.md) is reproducibly built and tested in a fresh extraction by standard hosted CI.

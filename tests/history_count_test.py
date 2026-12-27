@@ -74,3 +74,40 @@ class HistoryCounts(unittest.TestCase):
         self.assertEqual(scalar_target_count("12345671234567123456")[0],452581632)
         for invalid in ("8","12121211","1"*21):
             self.assertIn("error",json.loads(subprocess.check_output([BIN,"history-count",invalid],timeout=5)))
+
+    def test_exact_history_ordinals_against_independent_literal_sorted_words(self):
+        def words(witness):
+            goal = target(witness)
+            found = []
+            def walk(board, word):
+                if len(word) == len(witness):
+                    if board == goal:
+                        found.append(word)
+                    return
+                if finished(board):
+                    return
+                for c in range(7):
+                    if len(board[c]) < len(goal[c]) and goal[c][len(board[c])] == len(word)%2:
+                        walk(drop(board,c,len(word)%2),word+str(c+1))
+            walk(EMPTY,"")
+            return sorted(found)
+        for witness in ("", "1234", "736252", "152637754"):
+            expected = words(witness)
+            selected = range(len(expected)) if len(expected) < 100 else (0,1,2,len(expected)//2,len(expected)-2,len(expected)-1)
+            for ordinal in selected:
+                actual = json.loads(subprocess.check_output([BIN,"history-unrank",witness,str(ordinal)],timeout=10))
+                self.assertEqual(actual["history"],expected[ordinal])
+                inverse = json.loads(subprocess.check_output([BIN,"history-rank",witness,expected[ordinal]],timeout=10))
+                self.assertEqual(inverse["rank"],ordinal)
+            result = subprocess.run([BIN,"history-unrank",witness,str(len(expected))],capture_output=True,timeout=10)
+            self.assertEqual((result.returncode,result.stdout),(2,b""))
+        witness = "12345671234567123456"
+        for ordinal in (0,1,226290816,452581631):
+            result = json.loads(subprocess.check_output([BIN,"history-unrank",witness,str(ordinal)],timeout=10))
+            self.assertEqual(target(result["history"]),target(witness))
+            self.assertEqual(json.loads(subprocess.check_output([BIN,"history-rank",witness,result["history"]],timeout=10))["rank"],ordinal)
+        for args in [("history-rank","152637754","1526374"),("history-rank","152637754","152637457"),
+                     ("history-rank","1234","1235"),
+                     ("history-unrank","1234","-1"),("history-rank","1234","9234")]:
+            result = subprocess.run([BIN,*args],capture_output=True,timeout=5)
+            self.assertEqual((result.returncode,result.stdout),(2,b""))
