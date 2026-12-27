@@ -336,6 +336,28 @@ static void historyCount(const std::string& moves) {
     std::cout << "],\"states\":" << result.states << "}\n";
 }
 
+
+static void historyOrdinal(int argc, char** argv, bool rankMode) {
+    if (argc != 4) throw std::invalid_argument("history-rank WITNESS WORD or history-unrank WITNESS ORDINAL");
+    const std::string witness = argv[2];
+    if (witness.size() > HistoryCounter::max_ply)
+        throw std::invalid_argument("history ordinal supports at most 20 plies");
+    Board target;
+    unsigned at;
+    const auto error = replay(target, witness.data(), static_cast<unsigned>(witness.size()), at);
+    if (error != MoveError::none) throw std::invalid_argument(reason(error));
+    HistoryCounter counter(target);
+    if (rankMode) {
+        const auto rank = counter.rank(argv[3]);
+        if (!rank) throw std::invalid_argument("word is not a legal history of this target");
+        std::cout << "{\"rank\":" << *rank << "}\n";
+    } else {
+        const auto word = counter.unrank(number(argv[3]));
+        if (!word) throw std::invalid_argument("ordinal absent from this target");
+        std::cout << "{\"history\":\"" << *word << "\"}\n";
+    }
+}
+
 template <typename Handler>
 static void batch(Handler handle) {
     std::string line;
@@ -368,6 +390,11 @@ int main(int argc, char** argv) {
         if (argc > 1 && std::string_view(argv[1]) == "history-count-batch") {
             if (argc != 2) throw std::invalid_argument("history-count-batch takes lines from stdin");
             batch(historyCount);
+            return 0;
+        }
+        if (argc > 1 && (std::string_view(argv[1]) == "history-rank" ||
+                         std::string_view(argv[1]) == "history-unrank")) {
+            historyOrdinal(argc, argv, std::string_view(argv[1]) == "history-rank");
             return 0;
         }
         auto options = parse(argc, argv);

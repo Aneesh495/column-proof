@@ -22,6 +22,14 @@ jobs:
           fi
           npm ci --ignore-scripts --no-audit --no-fund
       - run: make build test docs
+      - name: Verify exact native history source kit and relocated tests
+        run: python3 tools/verify_history_study.py "$RUNNER_TEMP/column-proof-history-source.tar.gz"
+      - name: Preserve standalone native history source
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: column-proof-history-source
+          path: ${{ runner.temp }}/column-proof-history-source.tar.gz
+          if-no-files-found: error
       - run: make acceptance
       - run: make verify
       - run: python3 tools/negative.py .evidence/current --output .evidence/negative.json

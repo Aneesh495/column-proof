@@ -3,6 +3,9 @@
 #include "board.hpp"
 #include <array>
 #include <stdexcept>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 
 namespace columnproof {
@@ -52,6 +55,54 @@ public:
         std::array<Bits, columns> first;
         std::size_t states;
     };
+
+    // Lexicographic order over the column digits 1..7. The count of
+    // completions after each earlier digit is its entire ordinal block.
+    std::optional<std::string> unrank(Bits ordinal) {
+        Board prefix;
+        if (ordinal >= mass(prefix)) return std::nullopt;
+        std::string word;
+        while (prefix.ply < target_.ply) {
+            const Bits drops = candidates(prefix);
+            bool chosen = false;
+            for (int c = 0; c < columns; ++c) {
+                const Bits drop = drops & Board::column(c);
+                if (!drop) continue;
+                const Board next = prefix.after(drop);
+                const Bits count = mass(next);
+                if (ordinal < count) {
+                    word.push_back(static_cast<char>('1' + c));
+                    prefix = next;
+                    chosen = true;
+                    break;
+                }
+                ordinal -= count;
+            }
+            if (!chosen) return std::nullopt;
+        }
+        return ordinal == 0 ? std::optional<std::string>(word) : std::nullopt;
+    }
+
+    std::optional<Bits> rank(std::string_view word) {
+        if (word.size() != static_cast<std::size_t>(target_.ply)) return std::nullopt;
+        Board prefix;
+        Bits ordinal = 0;
+        for (char digit : word) {
+            if (digit < '1' || digit > '7') return std::nullopt;
+            const int selected = digit - '1';
+            const Bits drops = candidates(prefix);
+            const Bits requested = drops & Board::column(selected);
+            if (!requested) return std::nullopt;
+            for (int c = 0; c < selected; ++c) {
+                const Bits drop = drops & Board::column(c);
+                if (drop) ordinal += mass(prefix.after(drop));
+            }
+            prefix = prefix.after(requested);
+            if (mass(prefix) == 0) return std::nullopt;
+        }
+        if (prefix.used != target_.used || prefix.turn != target_.turn) return std::nullopt;
+        return ordinal;
+    }
 
     Summary summary() {
         const Board empty;
