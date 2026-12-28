@@ -17,6 +17,7 @@ namespace columnproof {
 class HistoryCounter {
     Board target_;
     Bits first_;
+    bool mirror_;
     std::unordered_map<Bits, Bits> memo_;
 
     Bits candidates(const Board& prefix) const {
@@ -28,7 +29,10 @@ class HistoryCounter {
     Bits mass(const Board& prefix) {
         if (prefix.ply == target_.ply)
             return prefix.used == target_.used && prefix.turn == target_.turn ? 1 : 0;
-        const auto found = memo_.find(prefix.key());
+        const Bits key = prefix.key();
+        const Bits reflected = mirror_ ? Board::reflect(key) : key;
+        const Bits canonical = reflected < key ? reflected : key;
+        const auto found = memo_.find(canonical);
         if (found != memo_.end()) return found->second;
         Bits total = 0;
         Bits drops = candidates(prefix);
@@ -37,7 +41,7 @@ class HistoryCounter {
             drops &= drops - 1;
             total += mass(prefix.after(drop));
         }
-        memo_.emplace(prefix.key(), total);
+        memo_.emplace(canonical, total);
         return total;
     }
 
@@ -45,7 +49,8 @@ public:
     static constexpr int max_ply = 20;
 
     explicit HistoryCounter(Board target) : target_(target),
-        first_(target.ply % 2 == 0 ? target.turn : target.other()) {
+        first_(target.ply % 2 == 0 ? target.turn : target.other()),
+        mirror_(Board::reflect(target.used) == target.used && Board::reflect(target.turn) == target.turn) {
         if (target.ply < 0 || target.ply > max_ply)
             throw std::invalid_argument("history count supports at most 20 plies");
     }
