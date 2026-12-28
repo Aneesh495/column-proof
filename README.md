@@ -192,3 +192,10 @@ both root thresholds with `make verify-root-campaign`. Every unresolved native
 or checker result remains visible. This complements, rather than replaces,
 the move-by-move arbitrary-query campaign and never certifies all positions.
 The dedicated hosted root-campaign job preserves both raw and rechecked results.
+
+The browser's **Inspect native report** panel accepts the JSON printed by
+`make explain-query-receipt` for the currently selected witness. It checks
+local witness, interval/threshold consistency and the report's legal move
+coverage for presentation. It never treats imported JSON as an independently
+checked proof: run the native checker to verify the actual game claims. The
+report stays local, does not change the saved game or trigger engine play.

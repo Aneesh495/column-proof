@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -165,6 +165,35 @@ try {
     await page.locator('#proof-back').click();
     assert.equal(await page.locator('#proof-position').textContent(), fixture.moves);
     await page.keyboard.press('Escape');
+    const nativeReceipt = `${directory}/query-receipt.json`;
+    const python = process.env.PYTHON || 'python3';
+    const collect = spawnSync(python, ['tools/query_receipt.py', 'collect', fixture.moves, nativeReceipt],
+                              { cwd: base, encoding: 'utf8', timeout: 30000 });
+    assert.equal(collect.status, 0, collect.stderr);
+    const explain = spawnSync(python, ['tools/query_receipt.py', 'explain', nativeReceipt],
+                              { cwd: base, encoding: 'utf8', timeout: 30000 });
+    assert.equal(explain.status, 0, explain.stderr);
+    const report = JSON.parse(explain.stdout);
+    await writeFile(`${directory}/query-explanation.json`, explain.stdout);
+    await page.locator('#query-report-button').click();
+    await expectText(page, '#query-report-dialog', 'not independently verified in this browser');
+    await page.locator('#query-report-text').fill(explain.stdout);
+    await page.getByRole('button', { name: 'Inspect report', exact: true }).click();
+    await expectText(page, '#query-report-summary', 'Column 6: recorded optimal claim');
+    assert.equal(await page.locator('#query-report-rows li').count(), report.alternatives.length+1);
+    await expectText(page, '#query-report-rows', 'Root: 2 to 2');
+    const wrong = { ...report, moves:'4' };
+    await page.locator('#query-report-text').fill(JSON.stringify(wrong));
+    await page.getByRole('button', { name: 'Inspect report', exact: true }).click();
+    await expectText(page, '#query-report-error', 'different witness');
+    assert.equal(await page.locator('#query-report-rows li').count(),0);
+    const tampered = structuredClone(report);
+    tampered.root.range = [3,3];
+    await page.locator('#query-report-text').fill(JSON.stringify(tampered));
+    await page.getByRole('button', { name: 'Inspect report', exact: true }).click();
+    await expectText(page, '#query-report-error', 'Threshold does not match');
+    await page.locator('#query-report-close').click();
+
   });
   await capture('cancel a worker and recover with a bounded reply', async () => {
     await importMoves(page, '44');
