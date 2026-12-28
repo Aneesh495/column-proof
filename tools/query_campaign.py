@@ -13,10 +13,32 @@ from query_receipt import (CHECKER, ENGINE, FIELDS, claim_obligations, digest,
 FORMAT = "columnproof-bound-campaign-v1"
 SPEC = {"cache": 18, "ms": 100, "nodes": 100000,
         "check_ms": 100, "check_nodes": 50000, "batch_size": 64}
+LADDER_SPEC = {**SPEC, "check_nodes": 250000, "batch_size": 24,
+               "node_budgets": {"tight": 16, "medium": 512, "roomy": 8192}}
+
+
+def settings(profile):
+    require(profile in ("quick", "full", "ladder"), "unsupported campaign profile")
+    return LADDER_SPEC if profile == "ladder" else SPEC
+
+
+def modes(spec):
+    return tuple(spec.get("node_budgets", {"ordinary": SPEC["nodes"], "zero": 0}))
+
+
+def node_limit(spec, mode):
+    return spec.get("node_budgets", {"ordinary": SPEC["nodes"], "zero": 0})[mode]
 
 
 def workload(profile):
-    require(profile in ("quick","full"), "unsupported campaign profile")
+    settings(profile)
+    if profile == "ladder":
+        holdout = frozen()
+        selected = [row for phase in range(4) for row in
+                    [x for x in holdout if x[0] == phase][:6]]
+        return [dict(group=f"{mode}-phase-{phase}", moves=moves, score=None,
+                     reference="independent-threshold-only", budget=mode)
+                for mode in modes(LADDER_SPEC) for phase, moves in selected]
     spec = arena.config()
     known = [dict(row, reference="scalar", budget="ordinary") for row in
              arena.cases(spec, quick_mode=(profile == "quick"))]
@@ -33,21 +55,21 @@ def workload(profile):
     return known + mirrors + extra + zero
 
 
-def chunks(rows):
-    for start in range(0,len(rows),SPEC["batch_size"]):
-        yield rows[start:start+SPEC["batch_size"]]
+def chunks(rows, spec=SPEC):
+    for start in range(0,len(rows),spec["batch_size"]):
+        yield rows[start:start+spec["batch_size"]]
 
 
-def native_claims(cases):
+def native_claims(cases, spec=SPEC):
     values = []
-    for batch in chunks(cases):
+    for batch in chunks(cases, spec):
         # Zero-budget cases remain separate even across an ordinary chunk.
-        for mode in ("ordinary","zero"):
+        for mode in modes(spec):
             positions = [row for row in batch if row["budget"] == mode]
             if not positions:
                 continue
-            command = [str(ENGINE),"batch","--cache",str(SPEC["cache"]),
-                       "--ms",str(SPEC["ms"]),"--nodes",str(0 if mode == "zero" else SPEC["nodes"])]
+            command = [str(ENGINE),"batch","--cache",str(spec["cache"]),
+                       "--ms",str(spec["ms"]),"--nodes",str(node_limit(spec, mode))]
             proc = subprocess.run(command,input="".join(row["moves"]+"\n" for row in positions),
                                   text=True,capture_output=True,check=True,timeout=90)
             raw = [json.loads(line) for line in proc.stdout.splitlines()]
@@ -73,18 +95,18 @@ def verify_rows(rows, cases):
             require(lo<=case["score"]<=hi,"independent scalar score outside claimed bounds")
 
 
-def replay_checks(rows):
+def replay_checks(rows, spec=SPEC):
     results=[]
-    for batch in chunks(rows):
+    for batch in chunks(rows, spec):
         # Run a separate independent checker stream for each resource profile.
-        for mode in ("ordinary","zero"):
+        for mode in modes(spec):
             selected=[row for row in batch if row["case"]["budget"]==mode]
             if not selected: continue
             claims=[claim_obligations(row["claim"]) for row in selected]
             obligations=[claim for group in claims for claim in group]
             payload="".join(f'{row["moves"] or "."} {row["threshold"]}\n' for row in obligations)
-            limit=0 if mode=="zero" else SPEC["check_nodes"]
-            command=[str(CHECKER),str(SPEC["cache"]),str(SPEC["check_ms"]),"--report-unknown",str(limit)]
+            limit=0 if mode=="zero" else spec["check_nodes"]
+            command=[str(CHECKER),str(spec["cache"]),str(spec["check_ms"]),"--report-unknown",str(limit)]
             try:
                 proc=subprocess.run(command,input=payload,text=True,capture_output=True,check=True,timeout=90)
                 lines=proc.stdout.splitlines()
@@ -107,11 +129,12 @@ def replay_checks(rows):
                 results.append({"group":row["case"]["group"],"exact_claimed":row["claim"]["status"]=="exact",
                                 "verified":checked==len(group),"checked":checked,
                                 "unknown":len(group)-checked,
-                                "candidate_claimed":row["claim"]["candidate_proved"]})
+                                "candidate_claimed":row["claim"]["candidate_proved"],
+                                "width":row["claim"]["range"][1]-row["claim"]["range"][0]})
     return results
 
 
-def summarize(results):
+def summarize(results, *, widths=False):
     groups={}
     for row in results:
         c=groups.setdefault(row["group"],Counter())
@@ -123,15 +146,19 @@ def summarize(results):
         c["checked_thresholds"]+=row["checked"]
         c["unknown_thresholds"]+=row["unknown"]
         c["verified_candidate"]+=int(row["verified"] and row["candidate_claimed"])
+        if widths:
+            c["claimed_width_total"] += row["width"]
+            c["verified_width_total"] += row["width"] if row["verified"] else 0
     return {name:dict(counts) for name,counts in sorted(groups.items())}
 
 
 def collect(profile):
     cases=workload(profile)
-    rows=native_claims(cases)
+    spec=settings(profile)
+    rows=native_claims(cases,spec)
     verify_rows(rows,cases)
-    report=summarize(replay_checks(rows))
-    payload={"format":FORMAT,"profile":profile,"limits":SPEC,"workload_sha256":digest(cases),
+    report=summarize(replay_checks(rows,spec),widths=(profile=="ladder"))
+    payload={"format":FORMAT,"profile":profile,"limits":spec,"workload_sha256":digest(cases),
              "engine_sha256":file_digest(ENGINE),"checker_sha256":file_digest(CHECKER),
              "rows":rows,"recorded_summary":report}
     return {"payload":payload,"sha256":digest(payload)}
@@ -142,13 +169,15 @@ def verify(receipt):
     payload=receipt["payload"]
     require(type(payload) is dict and set(payload)=={"format","profile","limits","workload_sha256",
             "engine_sha256","checker_sha256","rows","recorded_summary"} and
-            payload["format"]==FORMAT and payload["limits"]==SPEC,"unsupported campaign receipt")
+            payload["format"]==FORMAT and payload["limits"]==settings(payload["profile"]),"unsupported campaign receipt")
     require(digest(payload)==receipt["sha256"],"campaign digest mismatch")
     cases=workload(payload["profile"])
     require(digest(cases)==payload["workload_sha256"],"frozen workload digest mismatch")
     verify_rows(payload["rows"],cases)
-    actual=summarize(replay_checks(payload["rows"]))
-    return {"groups":actual,"attempted":len(cases),"recorded_summary_matches":actual==payload["recorded_summary"]}
+    spec=settings(payload["profile"])
+    actual=summarize(replay_checks(payload["rows"],spec),widths=(payload["profile"]=="ladder"))
+    return {"groups":actual,"attempted":len(cases),"distinct_witnesses":len({row["moves"] for row in cases}),
+            "recorded_summary_matches":actual==payload["recorded_summary"]}
 
 
 def main():
@@ -156,7 +185,7 @@ def main():
     sub=parser.add_subparsers(dest="command",required=True)
     c=sub.add_parser("collect")
     c.add_argument("output",type=Path)
-    c.add_argument("--profile",choices=("quick","full"),default="quick")
+    c.add_argument("--profile",choices=("quick","full","ladder"),default="quick")
     v=sub.add_parser("verify")
     v.add_argument("receipt",type=Path)
     args=parser.parse_args()

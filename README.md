@@ -164,3 +164,14 @@ history class checked at its boundaries and midpoint. This is an exact
 mathematical game-history index, not a claim about optimal play.
 
 A [native history source kit](docs/history-source-kit.md) is reproducibly built and tested in a fresh extraction by standard hosted CI.
+
+### Bounded-query ladder
+
+`python3 tools/query_campaign.py collect build/query-ladder.json --profile ladder`
+repeats the same 24 frozen unfiltered witnesses (six from each of four phases)
+under 16, 512 and 8192 native nodes; an independent threshold stream uses a
+separately declared 250,000-node budget. Verify the receipt with the same
+`verify` command. The 72 attempts are **not** 72 distinct boards. Report
+exact, verified-bounded and inconclusive results separately, with the total
+claimed and independently verified interval widths. Do not infer monotone
+improvement or universal coverage from a finite time-bounded sample.
