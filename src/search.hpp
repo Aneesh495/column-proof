@@ -220,6 +220,25 @@ inline Analysis analyze(Search& engine, Board board, bool alternatives) {
     result.root = engine.value(board);
     if (engine.interrupted || !drops) return result;
 
+    // An exact loss at the earliest possible opponent win means every
+    // legal drop gives that opponent a decisive reply. Any surviving drop
+    // would postpone the loss by at least two plies (or draw), contradicting
+    // the exact value. Reuse the proof for complete move support without
+    // re-entering the threshold search or consuming the remaining budget.
+    if (result.root.exact() && result.root.lower < 0 &&
+        result.root.lower == board.ply + 1 - capacity) {
+        if (alternatives) {
+            result.optimal = result.legal;
+            for (int col = 0; col < columns; ++col) {
+                if (result.legal & (1u << col)) result.moves[col] = result.root;
+            }
+        } else {
+            result.optimal = 1u << result.best;
+            result.moves[result.best] = result.root;
+        }
+        return result;
+    }
+
     // Find a proved candidate before spending time on the other columns.
     int queue[columns];
     int size = 0;
