@@ -264,8 +264,8 @@ static void actionOrbits(const std::string& moves) {
     std::cout << "]}\n";
 }
 
-// Exact weighted breadth-first layers. The packed key is injective for
-// reachable positions; equal keys at the same ply have identical futures.
+// Exact weighted breadth-first layers. For a mirror-fixed root, a reflected
+// orbit has uniform labeled history mass. Store the combined mass once.
 static void frontier(int argc, char** argv) {
     if (argc < 3 || argc > 4) throw std::invalid_argument("frontier DEPTH [MOVES]");
     const Bits depth = number(argv[2]);
@@ -275,20 +275,35 @@ static void frontier(int argc, char** argv) {
     unsigned at;
     const auto error = replay(root, moves.data(), static_cast<unsigned>(moves.size()), at);
     if (error != MoveError::none) throw std::invalid_argument(reason(error));
+    const bool quotient = Board::reflect(root.used) == root.used && Board::reflect(root.turn) == root.turn;
+    const auto canonical = [quotient](Board board) {
+        if (quotient && Board::reflect(board.key()) < board.key())
+            return Board{Board::reflect(board.turn), Board::reflect(board.used), board.ply};
+        return board;
+    };
+    const auto orbitSize = [quotient](Board board) -> Bits {
+        return quotient && Board::reflect(board.key()) != board.key() ? 2 : 1;
+    };
     struct Entry { Board board; Bits count = 0; };
     std::unordered_map<Bits, Entry> layer;
     layer.emplace(root.key(), Entry{root, 1});
+    std::size_t peakRepresentatives = 0;
     std::cout << "{\"layers\":[";
     for (Bits d = 0; d <= depth; ++d) {
-        Bits histories = 0, terminalHistories = 0, terminalPositions = 0, maximum = 0;
+        Bits histories = 0, positions = 0, terminalHistories = 0, terminalPositions = 0, maximum = 0;
+        if (layer.size() > peakRepresentatives) peakRepresentatives = layer.size();
         std::unordered_map<Bits, Entry> next;
         for (const auto& [key, entry] : layer) {
             (void)key;
+            const Bits orbit = orbitSize(entry.board);
+            if (entry.count % orbit) throw std::logic_error("unequal mirror orbit mass");
             histories += entry.count;
-            if (entry.count > maximum) maximum = entry.count;
+            positions += orbit;
+            const Bits labeledMass = entry.count / orbit;
+            if (labeledMass > maximum) maximum = labeledMass;
             if (entry.board.terminal()) {
                 terminalHistories += entry.count;
-                ++terminalPositions;
+                terminalPositions += orbit;
                 continue;
             }
             if (d == depth) continue;
@@ -296,7 +311,9 @@ static void frontier(int argc, char** argv) {
             while (drops) {
                 const Bits drop = drops & (0ull - drops);
                 drops &= drops - 1;
-                const Board child = entry.board.after(drop);
+                // Each representative drop corresponds bijectively to one
+                // drop from each state in its orbit; add the combined mass.
+                const Board child = canonical(entry.board.after(drop));
                 auto [iter, inserted] = next.try_emplace(child.key(), Entry{child, 0});
                 (void)inserted;
                 iter->second.count += entry.count;
@@ -304,11 +321,12 @@ static void frontier(int argc, char** argv) {
         }
         if (d) std::cout << ',';
         std::cout << "{\"depth\":" << d << ",\"histories\":" << histories
-                  << ",\"positions\":" << layer.size() << ",\"terminal_histories\":" << terminalHistories
+                  << ",\"positions\":" << positions << ",\"terminal_histories\":" << terminalHistories
                   << ",\"terminal_positions\":" << terminalPositions << ",\"max_multiplicity\":" << maximum << '}';
         layer.swap(next);
     }
-    std::cout << "]}\n";
+    std::cout << "],\"mirror_quotient\":" << (quotient ? "true" : "false")
+              << ",\"peak_representatives\":" << peakRepresentatives << "}\n";
 }
 
 
