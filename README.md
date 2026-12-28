@@ -93,8 +93,12 @@ is complete. Terminal positions have empty lists.
 ### Exact frontier multiplicity
 
 `build/columnproof frontier 6 [MOVES]` counts exact-depth legal histories and
-unique packed positions without mirror quotienting, with terminal counts and
-maximum histories per position. Terminal positions are not expanded. Depth is
+unique labeled positions, with terminal counts and maximum histories per
+position. For mirror-fixed roots, the weighted frontier merges reflected
+states while recovering their exact labeled cardinality and per-position mass.
+The result separately reports whether quotienting is active and the peak
+number of stored representatives. Asymmetric roots remain unquotiented.
+Terminal positions are not expanded. Depth is
 capped at six; the empty board has 117,649 histories but 16,422 positions at
 depth six. These are combinatorial counts, not estimates of search speed.
 
