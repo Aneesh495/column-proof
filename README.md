@@ -199,3 +199,8 @@ local witness, interval/threshold consistency and the report's legal move
 coverage for presentation. It never treats imported JSON as an independently
 checked proof: run the native checker to verify the actual game claims. The
 report stays local, does not change the saved game or trigger engine play.
+
+The [offline query source kit](docs/query-kit.md) packages the engine,
+independent checker, exact scalar sample and native campaign tools in one
+reproducible archive. Use `python3 tools/package_query_kit.py verify build/query-source.tar.gz`
+to independently rebuild and exercise the relocated source.
