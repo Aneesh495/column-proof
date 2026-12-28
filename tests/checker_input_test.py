@@ -29,6 +29,24 @@ class CheckerInput(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual([line.split()[0] for line in result.stdout.splitlines()], expected)
 
+    def test_bounded_unknown_keeps_next_legal_claim_independent(self):
+        payload = f'. 1\n{WIN} 36\n{WIN} 37\n{NEXT_WIN} 36\n'
+        result = subprocess.run(CHECKER + ['--report-unknown', '0'], input=payload,
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = [line.split() for line in result.stdout.splitlines()]
+        self.assertEqual([row[0] for row in fields], ['?', '1', '0', '?'])
+        self.assertTrue(all(row[1] == '0' for row in fields))
+        for invalid in ('-1', '1x', '1000000001'):
+            result = subprocess.run(CHECKER + ['--report-unknown', invalid], input=payload,
+                                    text=True, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, '')
+        result = subprocess.run(CHECKER + ['--report-unknown', '0'], input='. 1\n9 5\n',
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('malformed', result.stderr)
+
     def test_truncated_or_trailing_records_are_rejected(self):
         for payload in (f'{WIN} 36\nzz\n', f'{WIN} 36\n{WIN}\n',
                         f'{WIN} 36 extra\n', f'{WIN} 36\n{WIN} '):
