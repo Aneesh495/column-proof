@@ -68,29 +68,41 @@ struct Search {
         return atLeast(board, threshold);
     }
 
-    bool atLeast(Board board, int threshold) {
+    bool atLeast(Board board, int threshold, int* exactScore = nullptr) {
         if (nodes == limit || ((nodes & 4095) == 0 && stop && stop(context))) {
             interrupted = true;
             return false;
         }
         ++nodes;
         Bits legal = board.drops();
-        if (!legal) return threshold <= 0;
+        if (!legal) {
+            if (exactScore) *exactScore = 0;
+            return threshold <= 0;
+        }
         const Bits us = board.turn;
         const Bits them = board.other();
         const Bits wins = Board::gaps(us, board.used);
-        if (legal & wins) return threshold <= capacity - board.ply;
+        if (legal & wins) {
+            const int score = capacity - board.ply;
+            if (exactScore) *exactScore = score;
+            return threshold <= score;
+        }
 
         // A surviving drop postpones the earliest loss by two more plies.
         Bits threats = Board::gaps(them, board.used);
         Bits candidates = survivingDrops(legal, threats);
-        if (!candidates) return threshold <= -(capacity - board.ply - 1);
+        if (!candidates) {
+            const int score = -(capacity - board.ply - 1);
+            if (exactScore) *exactScore = score;
+            return threshold <= score;
+        }
 
         // With immediate wins ruled out, the first possible win is three plies
         // away. If there are fewer remaining plies, the ceiling is a draw.
         const int remaining = capacity - board.ply;
         const int upper = remaining > 2 ? remaining - 2 : 0;
         const int lower = remaining > 3 ? 3 - remaining : 0;
+        if (exactScore && upper == lower) *exactScore = upper;
         if (threshold > upper) return false;
         if (threshold <= lower) return true;
 
@@ -137,9 +149,15 @@ struct Search {
         Interval score{board.ply + 1 - capacity, capacity - board.ply};
         // Resolve the sign first. Restrict subsequent windows to attainable
         // terminal plies for the winning color.
-        if (atLeast(board, 1)) score.lower = 1;
+        // The sign probe can also establish the complete score through a
+        // terminal tactical witness. Reuse it instead of revisiting the same
+        // node for every binary threshold. It still consumes one search visit
+        // and respects cancellation before inspecting the position.
+        int terminalScore = decisive;
+        if (atLeast(board, 1, &terminalScore)) score.lower = 1;
         else if (!interrupted) score.upper = 0;
         if (interrupted) return score;
+        if (terminalScore != decisive) return {terminalScore, terminalScore};
         if (score.upper == 0) {
             if (atLeast(board, 0)) return {0, 0};
             if (interrupted) return score;
