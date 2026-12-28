@@ -111,3 +111,32 @@ class HistoryCounts(unittest.TestCase):
                      ("history-unrank","1234","-1"),("history-rank","1234","9234")]:
             result = subprocess.run([BIN,*args],capture_output=True,timeout=5)
             self.assertEqual((result.returncode,result.stdout),(2,b""))
+
+    def test_reflection_quotient_reduces_only_fixed_target_prefix_states(self):
+        # This target is color-preserving symmetric, not merely equal column heights.
+        for witness, expected_count, expected_states in (
+            ("21672365117733553256", 38242784, 1627),
+            ("2167236511773355325", 8626632, 2319),
+        ):
+            goal = target(witness)
+            symmetric = goal == goal[::-1]
+            seen = set()
+            @functools.lru_cache(maxsize=None)
+            def mass(board, ply):
+                if ply == len(witness):
+                    return int(board == goal)
+                seen.add(min(board, board[::-1]) if symmetric else board)
+                if finished(board):
+                    return 0
+                return sum(mass(drop(board,c,ply%2),ply+1) for c in range(7)
+                           if len(board[c]) < len(goal[c]) and goal[c][len(board[c])] == ply%2)
+            self.assertEqual(mass(EMPTY,0), expected_count)
+            self.assertEqual(len(seen), expected_states)
+            actual = json.loads(subprocess.check_output([BIN,"history-count",witness],timeout=10))
+            self.assertEqual((actual["histories"],actual["states"]), (expected_count,expected_states))
+            self.assertEqual(actual["first"],scalar_target_count(witness)[1])
+            for ordinal in (0, expected_count//2, expected_count-1):
+                result = json.loads(subprocess.check_output([BIN,"history-unrank",witness,str(ordinal)],timeout=10))
+                self.assertEqual(target(result["history"]),goal)
+                self.assertEqual(json.loads(subprocess.check_output(
+                    [BIN,"history-rank",witness,result["history"]],timeout=10))["rank"],ordinal)
