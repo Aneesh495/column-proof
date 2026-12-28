@@ -71,6 +71,7 @@
           <div class="analysis-actions">
             <button class="button primary" type="button" id="analyze">Analyze position</button>
             <button class="button secondary" type="button" id="proof-button">Open proof</button>
+            <button class="button secondary" type="button" id="query-report-button">Inspect native report</button>
           </div>
         </section>
 
@@ -122,6 +123,22 @@
       <div id="proof-choices"></div>
       <button type="button" class="button secondary" id="proof-back">Previous claim</button>
     </div>
+  </dialog>
+
+  <dialog id="query-report-dialog">
+    <form class="window" id="query-report-form">
+      <button type="button" class="close" aria-label="Close" id="query-report-close">×</button>
+      <h2>Inspect a native query report</h2>
+      <p>Paste JSON from the native explain command for the selected position.
+        Recorded claims are not independently verified in this browser.
+        Re-run the native checker to verify them.</p>
+      <label for="query-report-text">Native explanation JSON</label>
+      <textarea id="query-report-text" rows="5" maxlength="65536"></textarea>
+      <div class="analysis-actions"><button class="button primary" type="submit">Inspect report</button></div>
+      <p id="query-report-error" class="notice" role="alert"></p>
+      <p id="query-report-summary" aria-live="polite"></p>
+      <ul id="query-report-rows"></ul>
+    </form>
   </dialog>
 </body>
 </html>

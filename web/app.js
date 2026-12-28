@@ -1,5 +1,7 @@
 import { WIDTH, HEIGHT, append, children, inspect, match, scoreText, session, textImport } from './game.js';
 
+import { queryReport } from './query-report.js';
+
 const byId = id => document.getElementById(id);
 const storageKey = 'column-proof/game/1';
 const columns = [];
@@ -470,6 +472,37 @@ byId('proof-button').addEventListener('click', async () => {
 byId('proof-back').addEventListener('click', () => {
   if (proofTrail.length > 1) proofTrail.pop();
   renderProof();
+});
+
+byId('query-report-button').addEventListener('click', () => {
+  byId('query-report-text').value = '';
+  byId('query-report-error').textContent = '';
+  byId('query-report-summary').textContent = '';
+  byId('query-report-rows').replaceChildren();
+  byId('query-report-dialog').showModal();
+});
+byId('query-report-close').addEventListener('click', () => byId('query-report-dialog').close());
+byId('query-report-form').addEventListener('submit', event => {
+  event.preventDefault();
+  byId('query-report-summary').textContent = '';
+  byId('query-report-rows').replaceChildren();
+  byId('query-report-error').textContent = '';
+  try {
+    const report = queryReport(byId('query-report-text').value, game.cursor);
+    const candidate = report.recommendation;
+    byId('query-report-summary').textContent =
+      `Recorded report: ${report.checked} checked, ${report.unknown} unknown. ` +
+      (candidate.column === null ? 'No recorded recommendation.' :
+        `Column ${candidate.column}: ${candidate.status === 'verified-optimal' ?
+          'recorded optimal claim' : 'not independently proved in the report'}.`);
+    for (const [label, row] of [['Root', report.root], ...report.alternatives.map(a => [`Column ${a.column}`, a])]) {
+      const entry = document.createElement('li');
+      entry.textContent = `${label}: ${row.range ? row.range.join(' to ') : 'not reported'} · recorded ${row.status}`;
+      byId('query-report-rows').append(entry);
+    }
+  } catch (error) {
+    byId('query-report-error').textContent = error.message;
+  }
 });
 
 schedule();

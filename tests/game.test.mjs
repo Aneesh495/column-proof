@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { queryReport } from '../web/query-report.js';
 import { append, children, inspect, match, scoreText, session, textImport } from '../web/game.js';
 
 test('a witness stops at a win, including with empty columns', () => {
@@ -45,4 +46,30 @@ test('append accepts exactly one integer column and leaves invalid replay unchan
   assert.equal(game.cursor, '4');
   assert.deepEqual(game.nodes, ['', '4']);
   assert.deepEqual(session(game), game);
+});
+
+test('query report presentation refuses false structural claims and different witnesses', () => {
+  const report = {
+    format:'columnproof-query-explanation-v1', moves:'', receipt_sha256:'0'.repeat(64),
+    status:'inconclusive', checked:0, unknown:2, obligations:2,
+    root:{range:[-42,42],status:'inconclusive',thresholds:[
+      {moves:'',threshold:-42,expected:true,verdict:'unknown'},
+      {moves:'',threshold:43,expected:false,verdict:'unknown'},
+    ]},
+    alternatives:Array.from({length:7},(_,i)=>({column:i+1,range:null,status:'not-reported',thresholds:[]})),
+    recommendation:{column:4,status:'not-independently-proved'},
+  };
+  assert.deepEqual(queryReport(JSON.stringify(report),''),report);
+  assert.throws(()=>queryReport(JSON.stringify(report),'4'),/different witness/);
+  for (const change of [
+    r => { r.root.range=[0,0]; },
+    r => { r.checked=2; },
+    r => { r.alternatives[0].column=2; },
+    r => { r.recommendation.status='verified-optimal'; },
+    r => { r.root.thresholds[1].threshold=-42; },
+  ]) {
+    const bad=structuredClone(report);
+    change(bad);
+    assert.throws(()=>queryReport(JSON.stringify(bad),''));
+  }
 });
