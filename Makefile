@@ -50,6 +50,14 @@ build/site/%: web/%
 serve: build
 	$(PYTHON) -m http.server --bind 127.0.0.1 --directory build/site $(PORT)
 
+RECEIPT ?= build/query-receipt.json
+.PHONY: query-receipt verify-query-receipt
+query-receipt: build/columnproof build/columnproof-check
+	$(PYTHON) tools/query_receipt.py collect "$MOVES" "$(RECEIPT)" $(ARGS)
+
+verify-query-receipt: build/columnproof-check
+	$(PYTHON) tools/query_receipt.py verify "$(RECEIPT)"
+
 solve query: build/columnproof
 	build/columnproof $@ "$$MOVES" $(ARGS)
 

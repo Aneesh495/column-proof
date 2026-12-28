@@ -57,6 +57,31 @@ The standard Python suite compares this diagnostic against independently
 simulated scalar drops on a deterministic reachable-position corpus, including
 mirrors, terminal positions and forced immediate losses.
 
+### Independently replayable query receipts
+
+```sh
+make query-receipt MOVES=7663722372177157133642212515 RECEIPT=build/receipt.json
+make verify-query-receipt RECEIPT=build/receipt.json
+```
+
+A receipt records the legal witness, native root range, every reported move
+range, candidate and declared resource limits. A separate native checker
+replays two threshold predicates per claimed interval (with absolute-color
+conversion) and the scalar rules independently establish legal move coverage.
+Unchecked alternatives remain explicit sentinel ranges, not proved moves.
+The receipt hash detects accidental corruption; the detached replay recomputes
+each bound rather than trusting that hash or its recorded verdict. It reports
+`verified-bounds` only when all claims independently agree. A node/time
+limit returns `inconclusive` (CLI exit 3), preserving the claim without
+certifying it. Invalid or contradicted receipts return exit 2. Exact root
+bounds and an independently verified optimal move do not imply that every
+position can be solved under the same resource limit.
+
+`build/columnproof-check CACHE_BITS MS --report-unknown NODES` is an opt-in
+independent threshold stream: each record can report `?` on exhausted work
+and the next legal record gets a new budget. The original checker invocation
+without this option retains its existing fail-closed behavior.
+
 ## Build and verify
 
 A C++20 compiler, a Clang compiler with WebAssembly target support, LLD, GNU Make, Python 3.11 or later, and Node 22 or later are the supported source-build tools. Graphviz checks documentation. Browser tests use Chrome or Chromium and can take an explicit `CHROME_BIN`.

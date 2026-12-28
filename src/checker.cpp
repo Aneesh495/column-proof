@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -40,6 +41,10 @@ U64 threat(U64 color) {
     }
     return result & tiles;
 }
+
+struct BudgetExceeded : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
 
 struct State {
     U64 first = 0;
@@ -81,14 +86,17 @@ class ThresholdChecker {
     unsigned addressBits;
     Clock::time_point deadline;
     int goal = 0;
+    U64 nodeLimit = std::numeric_limits<U64>::max();
 
     bool compare(bool firstWon, int ply) const {
         return (firstWon ? origin - ply : ply - origin) >= goal;
     }
 
     bool visit(State s) {
+        if (nodes == nodeLimit)
+            throw BudgetExceeded("checker node budget exceeded");
         if (((++nodes) & 65535) == 0 && Clock::now() >= deadline)
-            throw std::runtime_error("checker time budget exceeded");
+            throw BudgetExceeded("checker time budget exceeded");
         bool firstToMove = s.used % 2 == 0;
         U64 own = firstToMove ? s.first : s.second;
         U64 rival = firstToMove ? s.second : s.first;
@@ -152,13 +160,16 @@ public:
 
     explicit ThresholdChecker(unsigned bits) : table(U64{1} << bits), addressBits(bits) {}
 
-    bool prove(const std::string& history, int threshold, int milliseconds) {
+    bool prove(const std::string& history, int threshold, int milliseconds,
+               U64 nodeBudget = std::numeric_limits<U64>::max()) {
         auto s = witness(history);
         nodes = 0;
+        nodeLimit = nodeBudget;
         goal = threshold;
         deadline = Clock::now() + std::chrono::milliseconds(milliseconds);
         if (four(s.first)) return compare(true, s.used);
         if (four(s.second)) return compare(false, s.used);
+        if (s.used == full) return goal <= 0;
         return visit(s);
     }
 };
@@ -166,7 +177,16 @@ public:
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 3) throw std::runtime_error("usage: columnproof-check CACHE_BITS MS (witness and threshold on stdin)");
+        const bool bounded = argc == 5 && std::string(argv[3]) == "--report-unknown";
+        if (argc != 3 && !bounded)
+            throw std::runtime_error("usage: columnproof-check CACHE_BITS MS [--report-unknown NODES] (witness and threshold on stdin)");
+        U64 nodeBudget = std::numeric_limits<U64>::max();
+        if (bounded) {
+            std::string word = argv[4];
+            auto [end, ec] = std::from_chars(word.data(), word.data() + word.size(), nodeBudget);
+            if (ec != std::errc{} || end != word.data() + word.size() || nodeBudget > 1000000000ULL)
+                throw std::runtime_error("node limit out of range");
+        }
         int bits = integer(argv[1]);
         int milliseconds = integer(argv[2]);
         if (bits < 12 || bits > 27 || milliseconds < 1 || milliseconds > 3600000)
@@ -182,9 +202,17 @@ int main(int argc, char** argv) {
             if (threshold < -43 || threshold > 43 || history.size() > 42)
                 throw std::runtime_error("claim out of range");
             const auto start = Clock::now();
-            bool result = engine.prove(history == "." ? "" : history, threshold, milliseconds);
-            auto us = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
-            std::cout << result << ' ' << engine.nodes << ' ' << us << std::endl;
+            try {
+                bool result = engine.prove(history == "." ? "" : history, threshold, milliseconds, nodeBudget);
+                auto us = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
+                std::cout << result << ' ' << engine.nodes << ' ' << us << std::endl;
+            } catch (const BudgetExceeded&) {
+                if (!bounded) throw;
+                auto us = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
+                // An interrupted claim is neither true nor false. Completed
+                // subclaims remain valid and the next record gets fresh limits.
+                std::cout << "? " << engine.nodes << ' ' << us << std::endl;
+            }
         }
         // A failed history read is only acceptable at end of input; anything else is leftover text.
         if (!std::cin.eof())
