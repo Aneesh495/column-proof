@@ -111,7 +111,7 @@ def claim_obligations(claim):
             for m, k in sorted(obligations)]
 
 
-def check_claim(claim, limits):
+def checked_obligations(claim, limits):
     limits_checked(limits)
     obligations = claim_obligations(claim)
     payload = "".join(f'{row["moves"] or "."} {row["threshold"]}\n' for row in obligations)
@@ -121,23 +121,31 @@ def check_claim(claim, limits):
         proc = subprocess.run(command, input=payload, capture_output=True, text=True,
                               timeout=(limits["check_ms"] / 1000 + 3) * len(obligations) + 5, check=False)
     except subprocess.TimeoutExpired:
-        return {"status": "inconclusive", "checked": 0, "unknown": len(obligations),
-                "obligations": len(obligations)}
+        return [dict(row, verdict="unknown", nodes=None, microseconds=None) for row in obligations]
     require(proc.returncode == 0, "independent checker failed: " + proc.stderr.strip())
     replies = proc.stdout.splitlines()
     require(len(replies) == len(obligations), "independent checker output incomplete")
-    checked = 0
+    checked = []
     for row, line in zip(obligations, replies, strict=True):
         parts = line.split()
         require(len(parts) == 3 and parts[0] in ("0","1","?") and
                 all(v.isdecimal() for v in parts[1:]), "malformed independent checker result")
-        if parts[0] == "?":
-            continue
-        require(int(parts[0]) == int(row["expected"]),
-                f'independent checker contradicted {row["moves"]!r} threshold {row["threshold"]}')
-        checked += 1
+        if parts[0] != "?":
+            require(int(parts[0]) == int(row["expected"]),
+                    f'independent checker contradicted {row["moves"]!r} threshold {row["threshold"]}')
+        checked.append(dict(row, verdict="unknown" if parts[0]=="?" else "verified",
+                            nodes=int(parts[1]), microseconds=int(parts[2])))
+    return checked
+
+
+def summarize_checks(obligations):
+    checked = sum(row["verdict"] == "verified" for row in obligations)
     return {"status": "verified-bounds" if checked == len(obligations) else "inconclusive",
             "checked": checked, "unknown": len(obligations) - checked, "obligations": len(obligations)}
+
+
+def check_claim(claim, limits):
+    return summarize_checks(checked_obligations(claim, limits))
 
 
 def collect(moves, limits):
@@ -157,17 +165,59 @@ def collect(moves, limits):
     return {"payload": payload, "sha256": digest(payload)}
 
 
-def replay(receipt):
+def receipt_payload(receipt):
     require(type(receipt) is dict and set(receipt) == {"payload", "sha256"}, "invalid receipt")
     payload = receipt["payload"]
     require(type(payload) is dict and set(payload) == {"format","claim","limits","producer_sha256",
             "checker_sha256","recorded_check"} and payload["format"] == FORMAT, "unsupported receipt")
     require(digest(payload) == receipt["sha256"], "receipt digest mismatch")
+    return payload
+
+
+def replay(receipt):
+    payload = receipt_payload(receipt)
     # Never accept the recorded result as evidence. Rerun independently,
     # using only the explicitly recorded claim and declared bounded limits.
     actual = check_claim(payload["claim"], payload["limits"])
     return dict(actual, recorded_check_matches=(payload["recorded_check"] == actual),
                 checker_identity_matches=(payload["checker_sha256"] == file_digest(CHECKER)))
+
+
+
+def explain(receipt):
+    """Recheck, then expose the actual provenance of each root and move claim."""
+    payload = receipt_payload(receipt)
+    claim = payload["claim"]
+    rows = checked_obligations(claim, payload["limits"])
+    summary = summarize_checks(rows)
+    moves = claim["moves"]
+
+    def report(history, interval):
+        if interval is None:
+            return {"range": None, "status": "not-reported", "thresholds": []}
+        checks = [row for row in rows if row["moves"] == history]
+        require(len(checks) == 2, "interval missing checker thresholds")
+        return {"range": interval,
+                "status": "verified" if all(row["verdict"] == "verified" for row in checks) else "inconclusive",
+                "thresholds": checks}
+
+    root = report(moves, claim["range"])
+    alternatives = [{"column": row["column"],
+                     **report(moves + str(row["column"]), bounds(row["range"], unseen=True))}
+                    for row in claim["movescores"]]
+    candidate = claim["candidate"]
+    candidate_row = next((row for row in alternatives if row["column"] == candidate), None)
+    proved = bool(candidate_row and root["status"] == "verified" and
+                  candidate in claim["optimal"] and candidate_row["status"] == "verified")
+    return {
+        "format": "columnproof-query-explanation-v1", "moves": moves,
+        **summary, "root": root, "alternatives": alternatives,
+        "recommendation": {"column": candidate, "status": "none" if candidate is None else
+                           "verified-optimal" if proved else "not-independently-proved"},
+        "recorded_check_matches": payload["recorded_check"] == summary,
+        "checker_identity_matches": payload["checker_sha256"] == file_digest(CHECKER),
+        "receipt_sha256": receipt["sha256"],
+    }
 
 
 def main():
@@ -181,6 +231,8 @@ def main():
         c.add_argument("--" + name, type=int, default=default)
     v = sub.add_parser("verify")
     v.add_argument("receipt", type=Path)
+    e = sub.add_parser("explain")
+    e.add_argument("receipt", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "collect":
@@ -192,7 +244,8 @@ def main():
             report = result["payload"]["recorded_check"]
         else:
             require(args.receipt.stat().st_size <= 65536, "receipt too large")
-            report = replay(json.loads(args.receipt.read_text(encoding="utf-8")))
+            source = json.loads(args.receipt.read_text(encoding="utf-8"))
+            report = explain(source) if args.command == "explain" else replay(source)
         print(json.dumps(report, sort_keys=True))
         return 0 if report["status"] == "verified-bounds" else 3
     except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as error:

@@ -175,3 +175,10 @@ separately declared 250,000-node budget. Verify the receipt with the same
 exact, verified-bounded and inconclusive results separately, with the total
 claimed and independently verified interval widths. Do not infer monotone
 improvement or universal coverage from a finite time-bounded sample.
+
+Use `make explain-query-receipt RECEIPT=build/receipt.json` to rerun the independent
+checker and inspect the root and each legal move's actual threshold verdicts.
+An unexamined move is explicitly `not-reported`, and the recommendation is
+`verified-optimal` only after the current checker verifies both the root and
+that move's sufficient interval. A forged recorded result never substitutes
+for replay. The command exits 3 for any inconclusive recorded claim.
