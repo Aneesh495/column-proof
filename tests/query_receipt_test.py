@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from oracle import Rules, oracle
-from query_receipt import collect, digest, replay, check_claim, claim_obligations
+from query_receipt import collect, digest, replay, check_claim, claim_obligations, explain
 from holdout import frozen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +99,37 @@ class QueryReceipt(unittest.TestCase):
             altered = dict(claim, **{field:value})
             with self.assertRaises(ValueError):
                 claim_obligations(altered)
+
+    def test_explain_real_root_move_and_candidate_provenance(self):
+        receipt = collect(DEMO, LIMITS)
+        result = explain(receipt)
+        self.assertEqual(result["format"], "columnproof-query-explanation-v1")
+        self.assertEqual(result["root"]["range"], [2,2])
+        self.assertEqual(result["root"]["status"], "verified")
+        self.assertEqual(result["recommendation"], {"column":6,"status":"verified-optimal"})
+        self.assertTrue(all(row["status"] == "verified" for row in result["alternatives"]))
+        self.assertEqual(sum(len(row["thresholds"]) for row in result["alternatives"])
+                         + len(result["root"]["thresholds"]), result["obligations"])
+        self.assertTrue(result["checker_identity_matches"])
+        self.assertTrue(result["recorded_check_matches"])
+
+    def test_explain_unseen_intervals_and_rehashed_record_never_certifies(self):
+        receipt = collect("",dict(LIMITS,nodes=0,check_nodes=0))
+        receipt["payload"]["recorded_check"] = dict(status="verified-bounds",checked=2,unknown=0,obligations=2)
+        receipt["sha256"] = digest(receipt["payload"])
+        result = explain(receipt)
+        self.assertEqual(result["root"]["status"],"inconclusive")
+        self.assertTrue(all(row["status"] == "not-reported" and row["range"] is None
+                            for row in result["alternatives"]))
+        self.assertEqual(result["recommendation"]["status"],"not-independently-proved")
+        self.assertFalse(result["recorded_check_matches"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"receipt.json"
+            path.write_text(json.dumps(receipt))
+            result = subprocess.run([sys.executable,str(ROOT/"tools/query_receipt.py"),"explain",str(path)],
+                                    capture_output=True,text=True,timeout=20)
+            self.assertEqual(result.returncode,3,result.stderr)
+            self.assertEqual(json.loads(result.stdout)["root"]["status"],"inconclusive")
 
 
 if __name__ == "__main__":
