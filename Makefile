@@ -53,7 +53,7 @@ serve: build
 RECEIPT ?= build/query-receipt.json
 .PHONY: query-receipt verify-query-receipt explain-query-receipt
 query-receipt: build/columnproof build/columnproof-check
-	$(PYTHON) tools/query_receipt.py collect "$MOVES" "$(RECEIPT)" $(ARGS)
+	$(PYTHON) tools/query_receipt.py collect "$$MOVES" "$(RECEIPT)" $(ARGS)
 
 verify-query-receipt: build/columnproof-check
 	$(PYTHON) tools/query_receipt.py verify "$(RECEIPT)"
