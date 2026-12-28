@@ -82,6 +82,24 @@ independent threshold stream: each record can report `?` on exhausted work
 and the next legal record gets a new budget. The original checker invocation
 without this option retains its existing fail-closed behavior.
 
+### Frozen independent bound campaign
+
+```sh
+python3 tools/query_campaign.py collect build/query-campaign.json --profile quick
+python3 tools/query_campaign.py verify build/query-campaign.json
+```
+
+The quick campaign combines 140 independent scalar stratified positions,
+four reflections, 16 unfiltered phase samples and eight deliberate
+zero-budget controls. Rows preserve the original witness and known scalar
+value (when available). The detached verifier rebuilds the frozen workload,
+checks every denominator and scalar bound, and independently replays each
+reported threshold. The group totals separate verified exact values,
+verified bounded values and unresolved claims; zero-budget controls cannot
+be counted as completed proofs. The full profile expands the same frozen
+strata to the existing 10,240 position plan plus mirrors and holdout.
+Reported full-profile results require an actual full run.
+
 ## Build and verify
 
 A C++20 compiler, a Clang compiler with WebAssembly target support, LLD, GNU Make, Python 3.11 or later, and Node 22 or later are the supported source-build tools. Graphviz checks documentation. Browser tests use Chrome or Chromium and can take an explicit `CHROME_BIN`.
