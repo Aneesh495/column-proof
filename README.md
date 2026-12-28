@@ -182,3 +182,13 @@ An unexamined move is explicitly `not-reported`, and the recommendation is
 `verified-optimal` only after the current checker verifies both the root and
 that move's sufficient interval. A forged recorded result never substitutes
 for replay. The command exits 3 for any inconclusive recorded claim.
+
+### Frozen root-value scale evidence
+
+Run `make root-campaign PROFILE=full` to generate a source-bound receipt for
+10,240 distinct canonical legal positions in the four predeclared groups,
+using a value-only native search and independent scalar oracle. Then replay
+both root thresholds with `make verify-root-campaign`. Every unresolved native
+or checker result remains visible. This complements, rather than replaces,
+the move-by-move arbitrary-query campaign and never certifies all positions.
+The dedicated hosted root-campaign job preserves both raw and rechecked results.

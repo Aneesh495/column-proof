@@ -1,0 +1,61 @@
+name: Frozen scalar root campaign
+on:
+  pull_request:
+    paths:
+      - 'src/main.cpp'
+      - 'src/board.hpp'
+      - 'src/search.hpp'
+      - 'src/checker.cpp'
+      - 'tools/arena.py'
+      - 'tools/oracle.py'
+      - 'tools/root_campaign.py'
+      - 'tools/query_receipt.py'
+      - 'data/workload.json'
+      - 'tests/root_campaign_test.py'
+      - '.github/workflows/root-campaign.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/main.cpp'
+      - 'src/board.hpp'
+      - 'src/search.hpp'
+      - 'src/checker.cpp'
+      - 'tools/arena.py'
+      - 'tools/oracle.py'
+      - 'tools/root_campaign.py'
+      - 'tools/query_receipt.py'
+      - 'data/workload.json'
+      - 'tests/root_campaign_test.py'
+      - '.github/workflows/root-campaign.yml'
+
+permissions:
+  contents: read
+jobs:
+  root:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: make build/columnproof build/columnproof-check
+      - name: Generate and independently replay all sampled root values
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/root-scale"
+          python3 tools/root_campaign.py collect "$RUNNER_TEMP/root-scale/campaign.json" --profile full
+          python3 tools/root_campaign.py verify "$RUNNER_TEMP/root-scale/campaign.json" | tee "$RUNNER_TEMP/root-scale/replay.json"
+          python3 - "$RUNNER_TEMP/root-scale/replay.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f: report=json.load(f)
+          assert report["distinct_canonical_positions"]==10240
+          assert sum(r["attempted"] for r in report["groups"].values())==10240
+          assert sum(r["scalar_interval_agreement"] for r in report["groups"].values())==10240
+          assert all(r["attempted"]==r["verified_exact"]+r["verified_bounded"]+r["inconclusive"] for r in report["groups"].values())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independently-checked-root-sample
+          path: ${{ runner.temp }}/root-scale
+          if-no-files-found: error
+          retention-days: 30

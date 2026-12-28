@@ -111,3 +111,11 @@ release: build
 
 macos-package: build/columnproof build/columnproof-check
 	$(PYTHON) tools/release.py macos "$(MACOS_PACKAGE)"
+
+ROOT_RECEIPT ?= build/root-campaign.json
+.PHONY: root-campaign verify-root-campaign
+root-campaign: build/columnproof build/columnproof-check
+	$(PYTHON) tools/root_campaign.py collect "$(ROOT_RECEIPT)" --profile $(if $(filter full,$(PROFILE)),full,quick)
+
+verify-root-campaign: build/columnproof-check
+	$(PYTHON) tools/root_campaign.py verify "$(ROOT_RECEIPT)"
