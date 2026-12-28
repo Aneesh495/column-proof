@@ -50,6 +50,42 @@ class TerminalScoreAudit(unittest.TestCase):
             self.assertEqual(row["stop"], "node-limit")
         print(f"one-visit native tactical distance controls: {counts}")
 
+    def test_earliest_loss_proves_all_legal_move_scores_in_one_visit(self):
+        controls = []
+        for path in corpus():
+            row = scalar_tactics(path)
+            if not row["terminal"] and not row["immediate_wins"] and not row["non_losing"]:
+                controls.append((path, row["legal"]))
+        self.assertEqual(len(controls), 130)
+        result = subprocess.run(
+            ["build/columnproof", "batch", "--cache", "12",
+             "--nodes", "1", "--ms", "1000"],
+            input="".join(path + "\n" for path, _ in controls), text=True,
+            capture_output=True, check=True, timeout=30,
+        )
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), len(controls))
+        for (path, legal), row in zip(controls, rows, strict=True):
+            score = -(RULES.capacity - len(path) - 1)
+            self.assertEqual(row["range"], [score, score], path)
+            self.assertEqual(row["nodes"], 1, path)
+            self.assertEqual(row["distance"], 2, path)
+            self.assertEqual(row["optimal"], legal, path)
+            self.assertEqual(row["outcome_optimal"], legal, path)
+            self.assertEqual(row["distance_tradeoffs"], [], path)
+            self.assertEqual(row["movescores"],
+                             [{"column": col, "range": [score, score]} for col in legal], path)
+            self.assertTrue(row["candidate_proved"], path)
+            self.assertTrue(row["alternatives_complete"], path)
+            self.assertIsNone(row["stop"], path)
+            self.assertIn(row["candidate"], legal, path)
+        for row in batch([path for path, _ in controls], 1):
+            self.assertTrue(row["candidate_proved"])
+            self.assertEqual(len(row["optimal"]), 1)
+            self.assertIsNone(row["stop"])
+        print(f"one-visit complete forced-loss support: {len(controls)} positions, "
+              f"{sum(len(legal) for _, legal in controls)} legal drops")
+
 
 if __name__ == "__main__":
     unittest.main()
