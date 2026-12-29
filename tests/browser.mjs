@@ -29,6 +29,7 @@ async function capture(label, operation) {
   const time = performance.now();
   await operation();
   steps.push({ label, pass: true, milliseconds: Math.round(performance.now() - time) });
+  console.log('Browser check passed: ' + label);
 }
 
 async function expectText(page, selector, value) {
@@ -213,6 +214,42 @@ try {
     await noOverflow(page);
     await page.setViewportSize({ width: 360, height: 800 });
     await noOverflow(page);
+  });
+  await capture('resume a pending analysis on the engine turn', async () => {
+    const controlled = await browser.newContext();
+    try {
+      // Keep the analysis deliberately outstanding. Bot searches use the real worker.
+      await controlled.addInitScript(() => {
+        const NativeWorker = window.Worker;
+        window.workerProfiles = [];
+        window.Worker = class extends NativeWorker {
+          postMessage(message, ...rest) {
+            window.workerProfiles.push(message.profile);
+            if (message.profile === 'analysis') return;
+            return super.postMessage(message, ...rest);
+          }
+        };
+      });
+      const review = await controlled.newPage();
+      await review.goto(origin);
+      await importMoves(review, '4');
+      await review.locator('#analyze').click();
+      await expectText(review, '#analysis-status', 'Searching');
+      await review.locator('#resume').click();
+      assert.deepEqual(await review.evaluate(() => window.workerProfiles), ['analysis', 'club']);
+      await expectText(review, '#move-count', 'Move 2');
+      // Human turn: keep the analysis until a real move supersedes it.
+      await importMoves(review, '');
+      await review.locator('#analyze').click();
+      await review.locator('#resume').click();
+      assert.deepEqual(await review.evaluate(() => window.workerProfiles), ['analysis', 'club', 'analysis']);
+      await expectText(review, '#analysis-status', 'Searching');
+      await review.keyboard.press('4');
+      assert.deepEqual(await review.evaluate(() => window.workerProfiles), ['analysis', 'club', 'analysis', 'club']);
+      await expectText(review, '#move-count', 'Move 2');
+    } finally {
+      await controlled.close();
+    }
   });
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mobile = await phone.newPage();

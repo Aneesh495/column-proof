@@ -280,7 +280,19 @@ def verify(directory, replay_browser=False, deep=False):
     fresh = demo_result()
     invariant(arena.reasons(expected, fresh['native']) is None, 'failed native replay')
     browser = json_file(directory / 'browser/browser.json')
-    invariant(browser.get('passed') and len(browser.get('steps', [])) == 8 and
+    required_browser_steps = [
+        'keyboard play as Ruby',
+        'branch, export, reload, and keep both futures',
+        'play second and inspect every certified opening reply',
+        'reject a post-terminal move and recover',
+        'resolve the midgame and step its proof',
+        'cancel a worker and recover with a bounded reply',
+        'reject a terminal board drop and resize cleanly',
+        'resume a pending analysis on the engine turn',
+        'tap, confirm reply, and inspect a mobile layout',
+    ]
+    invariant(browser.get('passed') and
+              [row.get('label') for row in browser.get('steps', [])] == required_browser_steps and
               all(row['pass'] for row in browser['steps']) and not browser.get('errors'), 'missing browser coverage')
     for name in ('desktop.png', 'mobile.png'):
         invariant((directory / 'browser' / name).read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), 'invalid browser capture')
