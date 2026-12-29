@@ -327,6 +327,8 @@ byId('resume').addEventListener('click', () => {
     playing = false;
     render();
   } else {
+    // A pending review search must not occupy the worker on the engine's turn.
+    if (request?.intent === 'analysis' && inspect(game.cursor).toMove !== game.side) cancel();
     playing = true;
     schedule();
   }
