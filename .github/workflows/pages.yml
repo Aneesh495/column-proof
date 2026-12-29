@@ -1,0 +1,54 @@
+name: Deploy GitHub Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and check the actual static demo
+        run: |
+          if ! command -v wasm-ld || ! command -v dot; then sudo apt-get update -qq && sudo apt-get install -y clang lld graphviz; fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          make build
+          node --test tests/game.test.mjs
+          node tests/browser.mjs build/pages-smoke
+          mkdir -p _site
+          cp -R build/site/. _site/
+          test -s _site/solver.wasm
+      - name: Ensure static entrypoint exists
+        run: test -s _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
