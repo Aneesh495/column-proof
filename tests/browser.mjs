@@ -29,6 +29,7 @@ async function capture(label, operation) {
   const time = performance.now();
   await operation();
   steps.push({ label, pass: true, milliseconds: Math.round(performance.now() - time) });
+  console.log('Browser check passed: ' + label);
 }
 
 async function expectText(page, selector, value) {
