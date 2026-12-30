@@ -117,10 +117,12 @@ struct Search {
         Candidate ordered[columns];
         int count = 0;
         if (key == reflected) candidates &= 0x0fffffffull;
+        // A single surviving drop has no ordering decision; skip its threat score.
+        const bool rankDrops = (candidates & (candidates - 1)) != 0;
         for (int col : preference) {
             const Bits drop = candidates & Board::column(col);
             if (!drop) continue;
-            const int weight = __builtin_popcountll(Board::gaps(us | drop, board.used | drop));
+            const int weight = rankDrops ? __builtin_popcountll(Board::gaps(us | drop, board.used | drop)) : 0;
             int position = count++;
             while (position > 0 && ordered[position - 1].threats < weight) {
                 ordered[position] = ordered[position - 1];
