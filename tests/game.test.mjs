@@ -73,3 +73,27 @@ test('query report presentation refuses false structural claims and different wi
     assert.throws(()=>queryReport(JSON.stringify(bad),''));
   }
 });
+
+test('query reports reject mutually contradictory verified parent and child bounds', () => {
+  const row = (moves, range, child = false) => {
+    const [lo, hi] = child ? [-range[1], -range[0]] : range;
+    return { range, status:'verified', thresholds:[[lo,true],[hi+1,false]].map(([k,holds]) =>
+      ({moves,threshold:moves.length%2 ? 1-k : k,expected:moves.length%2 ? !holds : holds,verdict:'verified'})) };
+  };
+  const root = row('', [0,0]);
+  const absent = i => ({column:i,range:null,status:'not-reported',thresholds:[]});
+  const make = (alternatives, recommendation) => {
+    const obligations = 2 + alternatives.reduce((sum,a)=>sum+a.thresholds.length,0);
+    return {format:'columnproof-query-explanation-v1',moves:'',receipt_sha256:'0'.repeat(64),
+      status:'verified-bounds',checked:obligations,unknown:0,obligations,root,alternatives,recommendation};
+  };
+  const good = make([{column:1,...row('1',[0,0],true)},...Array.from({length:6},(_,i)=>absent(i+2))],
+    {column:1,status:'verified-optimal'});
+  assert.deepEqual(queryReport(JSON.stringify(good),''),good);
+  const tooHigh = make([{column:1,...row('1',[1,1],true)},...Array.from({length:6},(_,i)=>absent(i+2))],
+    {column:1,status:'verified-optimal'});
+  assert.throws(()=>queryReport(JSON.stringify(tooHigh),''),/contradict/);
+  const allTooLow = make(Array.from({length:7},(_,i)=>({column:i+1,...row(String(i+1),[-2,-1],true)})),
+    {column:1,status:'not-independently-proved'});
+  assert.throws(()=>queryReport(JSON.stringify(allTooLow),''),/contradict/);
+});
