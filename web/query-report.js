@@ -44,6 +44,15 @@ export function queryReport(text, current) {
     required(row && row.column === legal[i], 'Wrong or repeated legal column.');
     return intervalEvidence(row, current + row.column, true);
   });
+  if (root.status === 'verified' && alternatives.length) {
+    const proved = alternatives.filter(row => row.status === 'verified');
+    required(proved.every(row => row.range[0] <= root.range[1]),
+      'Verified child lower bound contradicts the root upper bound.');
+    if (proved.length === alternatives.length) {
+      required(Math.max(...proved.map(row => row.range[1])) >= root.range[0],
+        'All verified child upper bounds contradict the root lower bound.');
+    }
+  }
   const all = [root, ...alternatives].flatMap(row => row.thresholds);
   const checked = all.filter(t => t.verdict === 'verified').length;
   required(report.checked === checked && report.unknown === all.length - checked &&
